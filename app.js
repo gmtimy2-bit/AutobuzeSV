@@ -31,6 +31,8 @@ const salveazaFav = () => {
 
 /* ---------- Harta ---------- */
 const h = Harta($('h'));
+try { if (localStorage.getItem('abz_vedere') === '2d') h.vedere2d(true); } catch {}
+const faraMiscare = matchMedia('(prefers-reduced-motion:reduce)');
 const oras = () => h.incadreaza([metri2(47.683, 26.285), metri2(47.633, 26.222), metri2(47.672, 26.24), metri2(47.64, 26.268)]);
 /* Pe telefon panoul e o foaie care urcă de jos: închisă (se vede toată harta), mică (detalii) sau mare (liste). */
 const telefon = matchMedia('(max-width:640px)');
@@ -42,7 +44,7 @@ function aseaza() {
   // În spatele foii mari harta rămâne pe loc; altfel centrul e în partea care se vede.
   if (!m) h.margini([0, 0, 0, $('panou').offsetWidth + 16]); else if (foaie !== 'mare') h.margini([44, 0, b + BARA, 0]);
   $('panou').inert = m && foaie === 'inchisa';
-  document.querySelectorAll('[data-meniu]').forEach(e => { const x = e.dataset.meniu, act = m && foaie === 'inchisa' ? 'harta' : ruta.tip === 'statii' || ruta.tip === 'statia' ? 'statii' : 'linii'; x === act ? e.setAttribute('aria-current', 'page') : e.removeAttribute('aria-current'); });
+  document.querySelectorAll('[data-meniu]').forEach(e => { const x = e.dataset.meniu, act = m && foaie === 'inchisa' ? 'harta' : ruta.tip === 'setari' || ruta.tip === 'despre' ? 'setari' : ruta.tip === 'statii' || ruta.tip === 'statia' ? 'statii' : 'linii'; document.body.dataset.pagina = act; x === act ? e.setAttribute('aria-current', 'page') : e.removeAttribute('aria-current'); });
 }
 function puneFoaia(f) { foaie = f; aseaza(); html = ''; arata(); }
 aseaza(); oras(); addEventListener('resize', aseaza);
@@ -178,11 +180,12 @@ const vederi = {
     const e = fav.has(s.name), so = sosiri(s), au = new Set(so.map(x => x.b)), rest = b.filter(({ x }) => !au.has(x));
     return `${inapoiSt}<h2 class="mare">${esc(s.name)}</h2>
       ${so.map(randSosire).join('') || `<p class="nimic">${b.length ? 'Niciun autobuz nu vine acum spre stație.' : 'Niciun autobuz acum pe liniile stației.'}</p>`}${so.length ? `<p class="nota">${so.some(x => Sosiri.areInvatate(x.b.linie)) ? 'Timpi estimați din poziția autobuzului și din cât au durat drumurile anterioare.' : 'Timpii sunt estimați din poziția autobuzului și din distanța pe traseu.'}</p>` : ''}${s.hasFare ? '<p class="nimic" style="padding:4px 0 0">Are automat de bilete</p>' : ''}
-      <div class="act"><button class="${e ? '' : 'plin'}" data-fav="${id}">${e ? 'Scoate de la favorite' : 'Salvează stația'}</button><a href="https://www.google.com/maps?q=${s.lat},${s.lon}" target="_blank" rel="noopener">Google Maps</a>${window.DEMO ? '' : `<a href="${API}/actualizeaza-poza?station=${encodeURIComponent(s.name)}&lat=${s.lat}&lon=${s.lon}">${s.image ? 'Schimbă poza' : 'Adaugă o poză'}</a>`}</div>
+      <div class="act"><button class="${e ? '' : 'plin'}" data-fav="${id}">${e ? 'Scoate de la favorite' : 'Salvează stația'}</button><a href="https://www.google.com/maps?q=${s.lat},${s.lon}" target="_blank" rel="noopener">Google Maps</a></div>
       ${s.image && !window.DEMO ? `<img class="poza" loading="lazy" src="${API}/${esc(s.image.replace(/^\//, ''))}" alt="Stația ${esc(s.name)}">` : ''}
       ${rest.length ? `<h3>Fără timp estimat</h3><p class="nota">Abia au apărut pe hartă, stau pe loc sau sunt în afara traseului.</p>${rest.slice(0, 5).map(({ x, d }) => randBus(x, metri(d), true)).join('')}` : ''}
       <h3>Linii care opresc aici</h3><div class="chips">${s.lines.map(l => `<button class="nr ${cls(l)}" data-mergi="linia-${esc(l)}">${esc(l)}</button>`).join('')}</div>`;
   },
+  setari: () => `<h2 class="mare">Setări</h2><h3>Cum arată harta</h3><div class="vederi">${[['3d', '3D', 'Clădiri și autobuze în relief'], ['2d', '2D', 'Văzut de sus, mai simplu']].map(([x, t, d]) => `<button data-vedere="${x}" aria-pressed="${h.plat === (x === '2d')}"><canvas data-p="${x}"></canvas><b>${t}</b><small>${d}</small></button>`).join('')}</div><button class="rand sus" data-mergi="despre"><span><b>Despre hartă</b></span></button>`,
   despre: () => inapoi + '<div class="text">' + $('despre').innerHTML + '</div>'
 };
 function arata() {
@@ -190,9 +193,13 @@ function arata() {
   const nou = vederi[ruta.tip](ruta.id), v = $('vedere');
   if (nou === html) return;
   html = nou;
+  const vechi = new Map([...v.querySelectorAll('.rand[data-mergi] em')].map(e => [e.parentNode.dataset.mergi, e.textContent]));
   const a = document.activeElement, k = v.contains(a) ? (a.dataset.mergi ?? null) : null, y = v.scrollTop;
   v.innerHTML = nou; v.scrollTop = y;
-  if ($('pb')?.clientWidth) { const b = autobuze.get(ruta.id); portret($('pb'), culoare(b.linie), b.linie); }
+  // Minutele care s-au schimbat se rotesc scurt, ca să se vadă că e un timp nou.
+  if (!faraMiscare.matches) v.querySelectorAll('.rand[data-mergi] em').forEach(e => { const x = vechi.get(e.parentNode.dataset.mergi); if (x && x !== e.textContent) e.animate([{ transform: 'translateY(-70%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.9,.3,1.2)' }); });
+  if ($('pb')?.clientWidth) { const b = autobuze.get(ruta.id); portret($('pb'), culoare(b.linie), b.linie, h.plat); }
+  v.querySelectorAll('[data-p]').forEach(e => portret(e, '#2456d6', '', e.dataset.p === '2d'));
   if (k != null) v.querySelector(`[data-mergi="${CSS.escape(k)}"]`)?.focus({ preventScroll: true });
 }
 function secunda() {
@@ -201,24 +208,33 @@ function secunda() {
   p.textContent = e.textContent = eroare ? (ultima ? `Fără semnal de ${durata(Date.now() - ultima)}. Reîncerc.` : 'Nu pot lua pozițiile. Reîncerc.') : ultima ? `${cate(autobuze.size)}, actualizat acum ${durata(Date.now() - ultima)}` : 'Se încarcă autobuzele';
 }
 
+/* La schimbarea paginii: înainte vine din dreapta, înapoi din stânga; listele se așază rând pe rând. */
+const NIVEL = { linia: 1, statia: 1, autobuz: 2 };
+function intra(de) {
+  const v = $('vedere'), d = Math.sign((NIVEL[ruta.tip] || 0) - (NIVEL[de.tip] || 0)); if (faraMiscare.matches) return;
+  if (d) return v.animate([{ opacity: 0, transform: `translateX(${d * 36}px)` }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  [...v.querySelectorAll('.linii button,.rand,.vederi button')].slice(0, 24).forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateY(10px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: i * 14, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' }));
+}
+
 /* ---------- Navigare ---------- */
 function mergi(x, f = null) { dorita = f; if (location.hash.slice(1) === x) return citesteRuta(); location.hash = x; }
 function citesteRuta() {
-  const m = location.hash.slice(1).match(/^(linia|statia|statii|autobuz|despre)-?(.*)$/);
-  ruta = !m ? { tip: 'acasa' } : { tip: m[1], id: m[1] === 'statia' ? +m[2] : m[2] };
-  foaie = dorita || ({ acasa: 'inchisa', statii: 'mare', despre: 'mare' }[ruta.tip] || 'mica'); dorita = null; html = ''; aseaza();
+  const m = location.hash.slice(1).match(/^(linia|statia|statii|autobuz|despre|setari)-?(.*)$/);
+  const de = ruta, deF = foaie; ruta = !m ? { tip: 'acasa' } : { tip: m[1], id: m[1] === 'statia' ? +m[2] : m[2] };
+  foaie = dorita || ({ acasa: 'inchisa', statii: 'mare', despre: 'mare', setari: 'mica' }[ruta.tip] || 'mica'); dorita = null; html = ''; aseaza();
   const tr = ruta.tip === 'linia' ? ruta.id : ruta.tip === 'autobuz' ? autobuze.get(ruta.id)?.linie : null; h.traseu = Sosiri.R[tr] ? { p: Sosiri.R[tr].p, col: culoare(tr) } : null;
   urmareste(ruta.tip === 'autobuz' && autobuze.has(ruta.id));
   $('panou').classList.toggle('detaliu', !['acasa', 'statii'].includes(ruta.tip));
-  aratAutobuze(); arata(); $('vedere').scrollTop = 0; aratStatii();
+  aratAutobuze(); arata(); $('vedere').scrollTop = 0; aratStatii(); if (de.tip !== ruta.tip || de.id !== ruta.id || deF === 'inchisa') intra(de);
   if (ruta.tip === 'linia') h.incadreaza([...statii.filter(s => s.lines.includes(ruta.id)), ...dela(ruta.id)].map(s => [s.X, s.Y]));
   if (ruta.tip === 'statia') { const s = statii.find(x => x.id === ruta.id); if (s) h.centru(s.X, s.Y, Math.max(h.s, 1.8)); }
   if (urmaresc) { const b = autobuze.get(ruta.id); h.centru(b.px ?? b.X, b.py ?? b.Y, Math.max(h.s, 2.4)); }
 }
 addEventListener('hashchange', citesteRuta);
 $('vedere').addEventListener('click', e => {
-  const t = e.target.closest('[data-mergi],[data-fav],[data-urm],[data-loc],[data-toate]'); if (!t) return;
+  const t = e.target.closest('[data-mergi],[data-fav],[data-urm],[data-loc],[data-toate],[data-vedere]'); if (!t) return;
   if (t.dataset.mergi != null) { $('cauta').value = ''; const x = t.dataset.mergi; return mergi(x, x === '' ? 'mare' : null); }
+  if (t.dataset.vedere) { const da = t.dataset.vedere === '2d'; if (da !== h.plat) { h.vedere2d(da); busola(); try { localStorage.setItem('abz_vedere', t.dataset.vedere); } catch {} arata(); } return; }
   if ('loc' in t.dataset) return porneste(true);
   if ('toate' in t.dataset) { toateSt = true; return arata(); }
   if (t.dataset.fav) { const n = statii.find(s => s.id === +t.dataset.fav).name; fav.has(n) ? fav.delete(n) : fav.add(n); salveazaFav(); aratStatii(); }
@@ -227,7 +243,7 @@ $('vedere').addEventListener('click', e => {
 });
 $('vedere').addEventListener('toggle', e => { restDeschis = e.target.open; html = ''; }, true);
 $('cauta').addEventListener('input', () => { if (!['acasa', 'statii'].includes(ruta.tip)) mergi('', 'mare'); arata(); $('vedere').scrollTop = 0; });
-document.querySelectorAll('[data-meniu]').forEach(e => { e.onclick = () => { const x = e.dataset.meniu; $('cauta').value = ''; mergi(x === 'statii' ? 'statii' : '', x === 'harta' ? 'inchisa' : 'mare'); }; });
+document.querySelectorAll('[data-meniu]').forEach(e => { e.onclick = () => { const x = e.dataset.meniu; $('cauta').value = ''; mergi(x === 'statii' || x === 'setari' ? x : '', x === 'harta' ? 'inchisa' : x === 'setari' ? 'mica' : 'mare'); }; });
 $('inchide').onclick = inchide;
 /* Foaia se trage cu degetul de mâner. */
 { const m = $('maner'), p = $('panou'); let y0 = null, h0 = 0, mutat = 0;
@@ -238,8 +254,9 @@ $('inchide').onclick = inchide;
     const f = mutat > 0 ? (a > inalt('mica') + 60 ? 'mica' : 'inchisa') : 'mare'; f === 'inchisa' ? inchide() : puneFoaia(f); };
 }
 $('zp').onclick = () => h.zoom(1.6); $('zm').onclick = () => h.zoom(1 / 1.6);
-$('rot').onclick = () => { h.roteste(); $('ac').style.transform = `rotate(${h.yaw}rad)`; };
-$('ac').style.transform = `rotate(${h.yaw}rad)`;
+let grade = 0; const busola = () => { const u = h.yaw * 180 / Math.PI; grade += ((u - grade) % 360 + 540) % 360 - 180; $('ac').style.transform = `rotate(${grade}deg)`; };
+$('rot').onclick = () => { h.roteste(); busola(); };
+busola();
 $('tot').onclick = () => { if (urmaresc) urmareste(false); ruta.tip === 'acasa' ? oras() : h.incadreaza(h.autobuze.map(b => [b.X, b.Y])); arata(); };
 
 /* ---------- Locația mea ---------- */
@@ -247,7 +264,7 @@ const nota = (t, ms) => { $('nota').textContent = t; $('nota').hidden = false; i
 let ceas = null;
 const tine = x => { try { x ? localStorage.setItem('abz_fara_loc', '1') : localStorage.removeItem('abz_fara_loc'); } catch {} };
 const opresteEu = () => { navigator.geolocation?.clearWatch(ceas); h.eu = h.euGeo = ceas = null; h.reda(); $('eu').setAttribute('aria-pressed', 'false'); arata(); };
-const laMine = () => { if (urmaresc) urmareste(false); h.centru(...h.eu, Math.max(h.s, .95)); };
+const laMine = () => { h.euT = performance.now(); if (urmaresc) urmareste(false); h.centru(...h.eu, Math.max(h.s, .95)); };
 /* cerut = omul a apăsat butonul. La deschidere cerem locația singuri și mergem acolo doar dacă nu s-a umblat deja la hartă. */
 function porneste(cerut) {
   if (!navigator.geolocation) return cerut && nota('Browserul nu poate da locația.', 4000);

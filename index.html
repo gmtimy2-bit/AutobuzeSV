@@ -31,7 +31,7 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 <!--/SITE-->
 <link rel="preload" href="overpass.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://autobuzesv.ro" crossorigin>
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=4">
 </head>
 <body>
 <section id="panou" aria-label="Linii și stații">
@@ -44,7 +44,7 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
     <input id="cauta" type="search" placeholder="Caută linia sau stația" aria-label="Caută linia sau stația" autocomplete="off">
   </header>
   <div id="vedere"></div>
-  <nav class="jos"><a href="#despre">Despre</a><a href="https://autobuzesv.ro/suceava-buses-live-tracking" hreflang="en">English</a></nav>
+  <nav class="jos"><button data-meniu="setari">Setări</button><a href="#despre">Despre</a><a href="https://autobuzesv.ro/suceava-buses-live-tracking" hreflang="en">English</a></nav>
 </section>
 <main id="harta" aria-label="Harta autobuzelor">
   <canvas id="h" tabindex="0" aria-label="Harta orașului. Trage ca s-o miști, săgețile și tastele plus și minus merg și ele."></canvas>
@@ -63,6 +63,7 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
   <button data-meniu="harta"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg>Harta</button>
   <button data-meniu="linii"><svg viewBox="0 0 24 24"><path d="M5 4h14v13H5zM5 11h14M8 17v3M16 17v3"/></svg>Linii</button>
   <button data-meniu="statii"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.5 7-11.5A7 7 0 005 9.500C5 14.500 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Stații</button>
+  <button data-meniu="setari"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Setări</button>
 </nav>
 <template id="despre">
   <h2 class="mare" style="margin:4px 0 14px">Despre hartă</h2>
@@ -70,11 +71,10 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
   <p>Alege o linie ca să vezi doar autobuzele și stațiile ei. Apasă pe un autobuz ca să îl urmărești. Apasă pe o stație ca să vezi ce autobuze sunt în apropiere.</p>
   <p>Timpii de sosire sunt estimați: ținem cont de poziția și direcția autobuzului, de distanța pe traseu și de opriri, nu de trafic. Traseele sunt deduse din stații și străzi, așa că pot diferi pe alocuri de cele reale. Clădirile sunt din OpenStreetMap, dar înălțimea multora e aproximată, iar copacii sunt decorativi.</p>
   <p>Contact: <a href="mailto:contact@autobuzesv.ro">contact@autobuzesv.ro</a></p>
-  <p>Lipsește o stație? <a href="https://autobuzesv.ro/contribuie">Adaug-o aici</a>.</p>
   <p>Parteneri: <a href="https://desfundari24.ro/">Desfundari24.ro</a>, <a href="https://vidanjasuceava.ro/">VidanjaSuceava.ro</a></p>
 </template>
-<script src="harta3d.js?v=3"></script>
-<script src="sosiri.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="harta3d.js?v=4"></script>
+<script src="sosiri.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

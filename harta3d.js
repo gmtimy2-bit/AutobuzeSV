@@ -72,7 +72,10 @@ function placa(c, x, y, l, bg, fg, sc = 1, F = '800 15px Overpass,sans-serif') {
   c.fillStyle = bg; c.beginPath(); c.moveTo(-5, -9); c.lineTo(5, -9); c.lineTo(0, -1); c.fill(); rr(c, -w / 2, -32, w, 24, 5); c.fill(); txt(c, l, 0, -19, F, fg); c.restore();
 }
 
-const LA0 = 47.6435, LO0 = 26.2575, KX = 111320 * Math.cos(LA0 * Math.PI / 180), KY = 111320, PITCH = .72, SP = Math.sin(PITCH), CP = Math.cos(PITCH);
+const LA0 = 47.6435, LO0 = 26.2575, KX = 111320 * Math.cos(LA0 * Math.PI / 180), KY = 111320, PITCH = .72;
+// Înclinarea camerei: 3D sau văzut drept de sus (2D).
+let SP, CP; const inclina = plat => { SP = plat ? 1 : Math.sin(PITCH); CP = plat ? 0 : Math.cos(PITCH); }; inclina(false);
+const FISIER = typeof document === 'undefined' ? '' : document.currentScript?.src || 'harta3d.js';
 const metri2 = (lat, lon) => [(lon - LO0) * KX, (LA0 - lat) * KY];
 const obiect = (c, k, e, m) => e.b ? cladire(c, k, e.b, m) : pom(c, k, e.o[0], e.o[1], M9, e.i);
 const cel = (x, y, C) => (Math.floor(x / C) + 4096) * 8192 + Math.floor(y / C) + 4096;
@@ -85,6 +88,19 @@ function cam(v, m = 0) {
     P: (X, Y, z = 0) => { const a = X - x, b = Y - y; return [ox + (a * c - b * n) * s, oy + ((a * n + b * c) * SP - z * CP) * s, 1]; },
     I: (px, py) => { const a = (px - ox) / s, b = (py - oy) / s / SP; return [x + a * c + b * n, y - a * n + b * c]; } };
 }
+
+/* Autobuzul văzut de sus, cu fața spre unghiul a (pe ecran) */
+function bus2d(c, x, y, L, a, col) {
+  const l = L * .3, r = l * .26; c.save(); c.translate(x, y); c.rotate(a);
+  c.fillStyle = '#1f243340'; rr(c, -L / 2 + 1, -l / 2 + 2, L, l, r); c.fill();
+  c.fillStyle = '#fff'; rr(c, -L / 2 - 1.5, -l / 2 - 1.5, L + 3, l + 3, r + 1.5); c.fill(); c.fillStyle = col; rr(c, -L / 2, -l / 2, L, l, r); c.fill();
+  c.fillStyle = '#ffffff40'; for (const u of [-.3, .02]) { rr(c, u * L, -l * .24, L * .2, l * .48, l * .1); c.fill(); }
+  c.fillStyle = '#1f2f3c'; rr(c, L * .36, -l * .4, L * .1, l * .8, l * .12); c.fill(); c.restore();
+  return [x, y - Math.abs(Math.sin(a)) * L / 2 - Math.abs(Math.cos(a)) * l / 2 - 1];
+}
+
+// Miile de clădiri se desenează pe procesor, în worker; altfel ocupă placa grafică și harta sacadează.
+const MOALE = { willReadFrequently: true };
 
 /* ---------- Pictorul: desenează orașul pe o imagine puțin mai mare decât ecranul ---------- */
 function Pictor(panza) {
@@ -106,7 +122,7 @@ function Pictor(panza) {
   const MIN = [.5, .8, .9, 2, 3];
   function strazi(c, k, l, min, col, mul, plus) { c.strokeStyle = col; c.lineCap = c.lineJoin = 'round'; for (let q = min; q < 5; q++) { c.lineWidth = Math.max(MIN[q], LAT[q] * k.s) * mul + plus; c.beginPath(); for (const r of l) if (r.k === q) cale(c, k, r.p); c.stroke(); } }
   function deseneaza(v) {
-    DPR = v.DPR; const k = cam(v, v.M), s = k.s, c = f2.getContext('2d');
+    DPR = v.DPR; inclina(v.plat); const k = cam(v, v.M), s = k.s, c = f2.getContext('2d', MOALE);
     f2.width = k.W * DPR; f2.height = k.H * DPR; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = '#b9d99b'; c.fillRect(0, 0, k.W, k.H);
     const arie = (l, col) => { c.fillStyle = col; c.beginPath(); for (const e of l) if (vede(k, e.o)) cale(c, k, e.p, 1); c.fill(); };
     ['#cddfb2', '#aad38b', '#a2cd84', '#8fc27a'].forEach((col, i) => arie(D.g.filter(e => e.k === i), col));
@@ -121,7 +137,12 @@ function Pictor(panza) {
     let scena = [];
     if (s > .034) {
       const b = dinCelule(k, D.c, 250).flat().filter(e => vede(k, e.o, e.h));
-      if (s < .3) {                                                     // de departe: pereți și acoperișuri dintr-o singură trecere
+      if (v.plat) {                                                     // 2D: doar conturul clădirilor și al copacilor
+        for (const [m, col] of [[1, '#e6ddd2'], [0, '#efc3b4']]) { c.fillStyle = col; umple(c, b.filter(e => (e.h > 8) == m), e => cale(c, k, e.p, 1)); }
+        if (s > .6) { c.strokeStyle = '#c9b9ab'; c.lineWidth = 1; for (let i = 0; i < b.length; i += 24) { c.beginPath(); for (const e of b.slice(i, i + 24)) cale(c, k, e.p, 1); c.stroke(); } }
+        if (s > .75) { c.fillStyle = '#7fbf83'; const t = dinCelule(k, D.t, 250).flat().filter(t => vede(k, t.o)); umple(c, t, e => { const q = k.P(e.o[0], e.o[1]), r = 2.6 * s; c.moveTo(q[0] + r, q[1]); c.arc(q[0], q[1], r, 0, TAU); }); }
+      }
+      else if (s < .3) {                                                     // de departe: pereți și acoperișuri dintr-o singură trecere
         c.fillStyle = '#7d8a6d'; umple(c, b, e => cale(c, k, e.p, 1));
         for (const [m, col] of [[1, '#efe6d8'], [0, '#e7836a']]) { c.fillStyle = col; umple(c, b.filter(e => (e.h > 8) == m), e => cale(c, k, e.p, 1, Math.max(e.h, 1.3 / s))); }
       }
@@ -135,10 +156,10 @@ function Pictor(panza) {
     }
     if (s > .9) nume(c, k, l);
     else if (s > .05) for (const [n, sat, x, y] of D.loc) { if (sat ? s > .5 : s < .09) continue; const q = k.P(x, y); if (q[0] > 0 && q[0] < k.W && q[1] > 0 && q[1] < k.H) txt(c, n, q[0], q[1], `700 ${sat ? 13 : 15}px Overpass,sans-serif`, '#3d4a35', '#f4f8e9'); }
-    return { img: f2, x: v.x, y: v.y, s, yaw: v.yaw, ox: k.ox, oy: k.oy, M: v.M, DPR, W: k.W, H: k.H, scena: s > .9 ? scena : [] };
+    return { img: f2, x: v.x, y: v.y, s, yaw: v.yaw, plat: v.plat, ox: k.ox, oy: k.oy, M: v.M, DPR, W: k.W, H: k.H, scena: s > .9 ? scena : [] };
   }
   function umbre(c, k, l) {
-    const X0 = .55, Y0 = -.3; u2.width = f2.width; u2.height = f2.height; const g = u2.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = '#2b3a5c';
+    const X0 = .55, Y0 = -.3; u2.width = f2.width; u2.height = f2.height; const g = u2.getContext('2d', MOALE); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = '#2b3a5c';
     umple(g, l, b => { const p = b.p, n = p.length, X = X0 * b.h, Y = Y0 * b.h; for (let i = 0; i < n; i += 2) { const j = (i + 2) % n; let q = [p[i], p[i + 1], p[j], p[j + 1], p[j] + X, p[j + 1] + Y, p[i] + X, p[i + 1] + Y]; if ((q[2] - q[0]) * (q[5] - q[1]) - (q[3] - q[1]) * (q[4] - q[0]) < 0) q = [q[0], q[1], q[6], q[7], q[4], q[5], q[2], q[3]]; cale(g, k, q, 1); } cale(g, k, b.sens > 0 ? p : inv(p), 1, 0, X, Y); });
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = .22; c.drawImage(u2, 0, 0); c.restore();
   }
@@ -175,22 +196,24 @@ if (typeof document === 'undefined') {
 /* ---------- Harta ---------- */
 function Harta(cv) {
   const slab = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3, DPR = Math.min(slab ? 1.5 : 2, devicePixelRatio || 1), lin = matchMedia('(prefers-reduced-motion:reduce)');
-  const v = { x: 0, y: 0, s: .2, yaw: .55, pad: [0, 0, 0, 0], autobuze: [], statii: [], eu: null, urmarit: null, peAutobuz() {}, peStatie() {}, peTras() {}, peGol() {}, peEroare() {}, traseu: null };
+  const v = { x: 0, y: 0, s: .2, yaw: .55, pad: [0, 0, 0, 0], autobuze: [], statii: [], eu: null, urmarit: null, peAutobuz() {}, peStatie() {}, peTras() {}, peGol() {}, peEroare() {}, traseu: null, plat: false, euT: 0 };
   const seg = new Map(); let W = 0, HH = 0, fund = null, murdar = true, cand = 0, tw = null, ceva = true, atins = 0, alunec = null;
-  const vedere = () => ({ x: v.x, y: v.y, s: v.s, yaw: v.yaw, pad: v.pad, W, HH }), camera = () => cam(vedere());
+  const vedere = () => ({ x: v.x, y: v.y, s: v.s, yaw: v.yaw, plat: v.plat, pad: v.pad, W, HH }), camera = () => cam(vedere());
 
   /* Fundalul vine din worker; dacă browserul nu poate, îl desenăm aici. */
   let lucru = null, pictor = null, cerut = 0;
   function local() { lucru = null; cerut = 0; pictor = Pictor(() => document.createElement('canvas')); (async () => { pictor.strazi(await ia('harta.json')); murdar = ceva = true; pictor.cladiri(await ia('cladiri.json')); murdar = ceva = true; })().catch(v.peEroareF); }
   v.peEroareF = e => { console.warn(e); v.peEroare(); };
+  const estompat = () => { if (!lin.matches) cv.animate([{ opacity: .15 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' }); };
+  function puneFund(d) { if (fund && (fund.plat !== d.plat || fund.yaw !== d.yaw)) estompat(); fund?.img.close?.(); fund = d; }
   function cere() {
     if (cerut) return; const q = { ...vedere(), M: Math.round(Math.min(220, Math.max(110, W * .25))), DPR };
-    if (!lucru) { if (pictor) { fund = pictor.deseneaza(q); murdar = false; } return; }
+    if (!lucru) { if (pictor) { puneFund(pictor.deseneaza(q)); murdar = false; } return; }
     cerut = 1; murdar = false; lucru.postMessage(q);
   }
   if (typeof OffscreenCanvas !== 'undefined' && OffscreenCanvas.prototype.transferToImageBitmap) try {
-    lucru = new Worker('harta3d.js');
-    lucru.onmessage = ({ data: d }) => { if (d.gata) murdar = true; else if (d.eroare) v.peEroareF(d.eroare); else { fund?.img.close?.(); fund = d; cerut = 0; } ceva = true; };
+    lucru = new Worker(FISIER);
+    lucru.onmessage = ({ data: d }) => { if (d.gata) murdar = true; else if (d.eroare) v.peEroareF(d.eroare); else { puneFund(d); cerut = 0; } ceva = true; };
     lucru.onerror = e => { e.preventDefault(); lucru.terminate(); local(); };
   } catch { local(); } else local();
 
@@ -199,10 +222,10 @@ function Harta(cv) {
   function gata(cheie, w, h, f) { let i = img.get(cheie); if (!i) { if (img.size > 500) img.clear(); const c = document.createElement('canvas'); c.width = Math.ceil(w * DPR); c.height = Math.ceil(h * DPR); const g = c.getContext('2d'); g.scale(DPR, DPR); i = { c, w, h, r: f(g) }; img.set(cheie, i); } return i; }
   function autobuz(c, x, y, a, col, lung) {
     const tr = Math.round(Math.log(lung) / .05), L = Math.exp(tr * .05), z = lung / L, pas = ((Math.round(a / TAU * 90) % 90) + 90) % 90, R = Math.ceil(L * .85) + 4;
-    const i = gata([col, tr, pas, v.yaw.toFixed(2)].join(), 2 * R, 2 * R, g => bus3d(g, { s: L / 12, yaw: v.yaw, P: (X, Y, h = 0) => { const n = Math.sin(v.yaw), q = Math.cos(v.yaw); return [R + (X * q - Y * n) * L / 12, R + ((X * n + Y * q) * SP - h * CP) * L / 12, 1]; } }, { x: 0, y: 0, a: pas / 90 * TAU }, 1, { ...B9, dunga: col }));
+    const i = gata([col, tr, pas, v.yaw.toFixed(2), v.plat].join(), 2 * R, 2 * R, g => v.plat ? bus2d(g, R, R, L, pas / 90 * TAU + v.yaw, col) : bus3d(g, { s: L / 12, yaw: v.yaw, P: (X, Y, h = 0) => { const n = Math.sin(v.yaw), q = Math.cos(v.yaw); return [R + (X * q - Y * n) * L / 12, R + ((X * n + Y * q) * SP - h * CP) * L / 12, 1]; } }, { x: 0, y: 0, a: pas / 90 * TAU }, 1, { ...B9, dunga: col }));
     c.drawImage(i.c, x - R * z, y - R * z, 2 * R * z, 2 * R * z); return [x + (i.r[0] - R) * z, y + (i.r[1] - R) * z];
   }
-  const placuta = (c, x, y, l, col, sc) => { const i = gata('p' + [l, col, sc, v.fontGata], 90, 44, g => placa(g, 45, 42, l, col, '#fff', sc)); c.drawImage(i.c, x - 45, y - 42, 90, 44); };
+  const placuta = (c, x, y, l, col, sc) => { const i = gata('p' + [l, col, sc, v.fontGata], 90, 44, g => placa(g, 45, 42, l, col, '#fff', sc)); const z = c.pop ?? 1; c.drawImage(i.c, x - 45 * z, y - 42 * z, 90 * z, 44 * z); };
   document.fonts?.load('800 15px Overpass').then(() => { v.fontGata = 1; ceva = true; });
 
   /* ---------- Autobuzul pe stradă ---------- */
@@ -226,48 +249,53 @@ function Harta(cv) {
     // La atingere desenăm fiecare cadru; altfel mai rar, ca să nu consumăm bateria.
     const viu = deg.size || tw || alunec || acum - atins < 250; if (!viu && acum - cand < (ceva ? 15 : v.s < .3 ? 95 : 30)) return;
     const dt = Math.min(200, acum - cand); cand = acum; let mai = ceva; ceva = false;
-    for (const b of v.autobuze) if (misca(b, acum, dt)) mai = true;
+    for (const b of v.autobuze) { if (misca(b, acum, dt)) mai = true; if (!b.vz || acum - b.vz > 1500) b.nas = acum + Math.random() * 280; b.vz = acum; if (acum - b.nas < 450) mai = true; }
     if (alunec) { const f = Math.exp(-dt / 260), [x, y] = alunec; muta(x * dt, y * dt); alunec = Math.hypot(x, y) * f < .02 ? null : [x * f, y * f]; mai = true; }
-    if (tw) { const t = Math.min(1, (acum - tw.t) / 420), e = 1 - (1 - t) ** 3; v.x = tw.a[0] + (tw.b[0] - tw.a[0]) * e; v.y = tw.a[1] + (tw.b[1] - tw.a[1]) * e; v.s = tw.a[2] * (tw.b[2] / tw.a[2]) ** e; if (t === 1) tw = null; mai = true; }
+    if (tw) { const t = Math.min(1, (acum - tw.t) / tw.d), e = t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2, r = tw.b[2] / tw.a[2], f = Math.abs(r - 1) < .01 ? e : (1 - r ** -e) / (1 - 1 / r); v.x = tw.a[0] + (tw.b[0] - tw.a[0]) * f; v.y = tw.a[1] + (tw.b[1] - tw.a[1]) * f; v.s = tw.a[2] * r ** e; if (t === 1) tw = null; mai = true; }
     else if (v.urmarit) { const b = v.urmarit; if (b.px != null) { const e = 1 - Math.exp(-dt / 190); v.x += (b.px - v.x) * e; v.y += (b.py - v.y) * e; } }
     if (!mai && !murdar) return;
     deseneaza(acum);
   }
   function deseneaza() {
     const k = camera(); let q = fund && k.P(fund.x, fund.y);
-    if (murdar || !fund || fund.yaw !== v.yaw || fund.s !== v.s || Math.max(Math.abs(q[0] - k.ox), Math.abs(q[1] - k.oy)) > fund.M * .4 || fund.W - 2 * fund.M !== W || fund.H - 2 * fund.M !== HH) { cere(); if (fund) q = k.P(fund.x, fund.y); }
-    if (fund && fund.yaw !== v.yaw) return;                             // la rotire păstrăm imaginea veche până vine cea nouă
+    const acum = performance.now();
+    if (murdar || !fund || fund.yaw !== v.yaw || fund.plat !== v.plat || fund.s !== v.s || Math.max(Math.abs(q[0] - k.ox), Math.abs(q[1] - k.oy)) > fund.M * .4 || fund.W - 2 * fund.M !== W || fund.H - 2 * fund.M !== HH) { cere(); if (fund) q = k.P(fund.x, fund.y); }
+    if (fund && (fund.yaw !== v.yaw || fund.plat !== v.plat)) return;                             // la rotire păstrăm imaginea veche până vine cea nouă
     const c = cv.getContext('2d'); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = '#b9d99b'; c.fillRect(0, 0, W, HH);
     if (fund) { const z = v.s / fund.s; c.drawImage(fund.img, q[0] - fund.ox * z, q[1] - fund.oy * z, fund.W * z, fund.H * z); }
-    if (v.traseu) { c.lineCap = c.lineJoin = 'round'; for (const [w, col] of [[9, '#fff'], [5, v.traseu.col]]) { c.globalAlpha = .85; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); v.traseu.p.forEach((p, i) => { const g = k.P(p[0], p[1]); i ? c.lineTo(g[0], g[1]) : c.moveTo(g[0], g[1]); }); c.stroke(); } c.globalAlpha = 1; }
+    if (v.traseu) {                                                     // traseul se desenează de la un capăt la altul
+      const g = v.traseu.p.map(p => k.P(p[0], p[1])), e = lin.matches ? 1 : Math.min(1, (acum - (v.traseu.t0 ??= acum)) / 900); let L = 0; if (e < 1) { ceva = true; for (let i = 1; i < g.length; i++) L += Math.hypot(g[i][0] - g[i - 1][0], g[i][1] - g[i - 1][1]); c.setLineDash([L * (1 - (1 - e) ** 3) + .1, L + 10]); }
+      c.lineCap = c.lineJoin = 'round'; c.globalAlpha = .85; for (const [w, col] of [[9, '#fff'], [5, v.traseu.col]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); g.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke(); } c.globalAlpha = 1; c.setLineDash([]);
+    }
     /* stații */
     const et = [];
     for (const t of v.statii) {
-      const g = k.P(t.X, t.Y); if (g[0] < -30 || g[0] > W + 30 || g[1] < -10 || g[1] > HH + 60) continue; const mare = v.s > 1.1 || t.ales, sus = mare ? 26 : 0;
-      if (mare) { c.strokeStyle = '#4a4f5e'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(g[0], g[1]); c.lineTo(g[0], g[1] - sus); c.stroke(); const R = t.ales ? 13 : 9; c.fillStyle = t.col || '#2456d6'; c.strokeStyle = '#fff'; c.lineWidth = 2; rr(c, g[0] - R, g[1] - sus - R, 2 * R, 2 * R, 4); c.fill(); c.stroke(); c.fillStyle = '#fff'; if (t.fav) { c.beginPath(); for (let i = 0; i < 10; i++) { const w = i * Math.PI / 5 - Math.PI / 2, r = R * (i % 2 ? .3 : .68); c.lineTo(g[0] + Math.cos(w) * r, g[1] - sus + Math.sin(w) * r); } c.fill(); } else { rr(c, g[0] - R * .5, g[1] - sus - R * .55, R, R * .85, 2); c.fill(); for (const o of [-.27, .27]) { c.beginPath(); c.arc(g[0] + o * R, g[1] - sus + R * .42, R * .15, 0, TAU); c.fill(); } } if (v.s > 1.5 || t.ales) et.push([g[0], g[1] + 12, t.nume]); }
+      const g = k.P(t.X, t.Y); if (g[0] < -30 || g[0] > W + 30 || g[1] < -10 || g[1] > HH + 60) continue; const mare = v.s > 1.1 || t.ales, sus = mare && !v.plat ? 26 : 0;
+      if (mare) { c.strokeStyle = '#4a4f5e'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(g[0], g[1]); c.lineTo(g[0], g[1] - sus); c.stroke(); const R = t.ales ? 13 : 9; c.fillStyle = t.col || '#2456d6'; c.strokeStyle = '#fff'; c.lineWidth = 2; rr(c, g[0] - R, g[1] - sus - R, 2 * R, 2 * R, 4); c.fill(); c.stroke(); c.fillStyle = '#fff'; if (t.fav) { c.beginPath(); for (let i = 0; i < 10; i++) { const w = i * Math.PI / 5 - Math.PI / 2, r = R * (i % 2 ? .3 : .68); c.lineTo(g[0] + Math.cos(w) * r, g[1] - sus + Math.sin(w) * r); } c.fill(); } else { rr(c, g[0] - R * .5, g[1] - sus - R * .55, R, R * .85, 2); c.fill(); for (const o of [-.27, .27]) { c.beginPath(); c.arc(g[0] + o * R, g[1] - sus + R * .42, R * .15, 0, TAU); c.fill(); } } if (v.s > 1.5 || t.ales) et.push([g[0], g[1] + (v.plat ? R + 11 : 12), t.nume]); }
       else { c.fillStyle = t.fav ? '#1f2433' : '#fff'; c.strokeStyle = t.col || '#1f2433'; c.lineWidth = 3; c.beginPath(); c.arc(g[0], g[1], 5, 0, TAU); c.fill(); c.stroke(); }
     }
     const pusE = []; for (const e of et) if (!pusE.some(p => Math.abs(p[0] - e[0]) < 110 && Math.abs(p[1] - e[1]) < 16)) { pusE.push(e); txt(c, e[2], e[0], e[1], '700 13px Overpass,sans-serif', '#1f2433', '#fff'); }
-    if (v.eu) { const g = k.P(...v.eu); c.fillStyle = '#2456d633'; c.beginPath(); c.ellipse(g[0], g[1], 26, 26 * SP, 0, 0, TAU); c.fill(); c.fillStyle = '#2456d6'; c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.arc(g[0], g[1], 9, 0, TAU); c.stroke(); c.fill(); }
+    if (v.eu) { const g = k.P(...v.eu), u = (acum - v.euT) / 1100; if (u < 3 && !lin.matches) { ceva = true; const f = u % 1; c.globalAlpha = (1 - f) * .5; c.strokeStyle = '#2456d6'; c.lineWidth = 3; c.beginPath(); c.ellipse(g[0], g[1], 20 + 60 * f, (20 + 60 * f) * SP, 0, 0, TAU); c.stroke(); c.globalAlpha = 1; } c.fillStyle = '#2456d633'; c.beginPath(); c.ellipse(g[0], g[1], 26, 26 * SP, 0, 0, TAU); c.fill(); c.fillStyle = '#2456d6'; c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.arc(g[0], g[1], 9, 0, TAU); c.stroke(); c.fill(); }
     /* autobuze: la zoom mic sunt mărite, ca să rămână vizibile */
     const K = Math.max(1.8, (W < 641 ? 29 : 40) / 12 / v.s), pl = [];
     const l = v.autobuze.map(b => ({ b, q: k.P(b.px, b.py), a: k.ad(b.px, b.py) })).filter(e => e.q[0] > -80 && e.q[0] < W + 80 && e.q[1] > -60 && e.q[1] < HH + 90).sort((a, b) => a.b.ales - b.b.ales || a.a - b.a);
     for (const e of l) {
-      const b = e.b; if (b.ales) { const r = 9 * K * v.s; c.strokeStyle = '#1f2433'; c.fillStyle = '#ffffff99'; c.lineWidth = 3; c.beginPath(); c.ellipse(e.q[0], e.q[1], r, r * SP, 0, 0, TAU); c.fill(); c.stroke(); }
-      const p = autobuz(c, e.q[0], e.q[1], b.a, b.col, 12 * K * v.s); b.ecran = p; b.jos = e.q; pl.push([p, b]);
+      const b = e.b, n = lin.matches ? 1 : Math.max(0, Math.min(1, (acum - b.nas) / 420)), pop = n === 1 ? 1 : 1 + 2.4 * (n - 1) ** 3 + 1.4 * (n - 1) ** 2; e.pop = pop; if (pop < .05) { b.ecran = b.jos = e.q; continue; } if (b.ales) { const r = 9 * K * v.s; if (!lin.matches) { ceva = true; const f = acum % 1700 / 1700; c.globalAlpha = (1 - f) * .45; c.strokeStyle = b.col; c.lineWidth = 4; c.beginPath(); c.ellipse(e.q[0], e.q[1], r * (1 + f * .7), r * (1 + f * .7) * SP, 0, 0, TAU); c.stroke(); c.globalAlpha = 1; } c.strokeStyle = '#1f2433'; c.fillStyle = '#ffffff99'; c.lineWidth = 3; c.beginPath(); c.ellipse(e.q[0], e.q[1], r, r * SP, 0, 0, TAU); c.fill(); c.stroke(); }
+      const p = autobuz(c, e.q[0], e.q[1], b.a, b.col, 12 * K * v.s * pop); b.ecran = p; b.jos = e.q; pl.push([p, b, pop]);
       if (!b.ales && K < 2.5 && fund?.s === v.s) { const R = 11 * K * v.s, x0 = e.q[0] - R, y0 = e.q[1] - R, x1 = e.q[0] + R, y1 = e.q[1] + R * .7; c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip(); for (const o of fund.scena) if (o.a > e.a) { const g = k.P(o.o[0], o.o[1]), r = o.o[2] * v.s + 4; if (g[0] - r < x1 && g[0] + r > x0 && g[1] + r > y0 && g[1] - r - o.h * v.s < y1) obiect(c, k, o, v.s > 1.4 ? M9 : { ...M9, geam: null }); } c.restore(); }
     }
-    const pus = []; for (const [p, b] of pl.reverse()) { let y = p[1] - 5, n = 0; const w = b.linie.length > 2 ? 46 : 32; while (n++ < 14 && pus.some(q => Math.abs(q[0] - p[0]) < (w + q[2]) / 2 && Math.abs(q[1] - y) < 26)) y -= 4; pus.push([p[0], y, w]); b.placa = [p[0], y - 19]; placuta(c, p[0], y, b.linie, b.col, b.ales ? 1.25 : 1); }
+    const pus = []; for (const [p, b, pop] of pl.reverse()) { let y = p[1] - 5, n = 0; const w = b.linie.length > 2 ? 46 : 32; while (n++ < 14 && pus.some(q => Math.abs(q[0] - p[0]) < (w + q[2]) / 2 && Math.abs(q[1] - y) < 26)) y -= 4; pus.push([p[0], y, w]); b.placa = [p[0], y - 19]; c.pop = pop; placuta(c, p[0], y, b.linie, b.col, b.ales ? 1.25 : 1); }
     for (const b of v.autobuze) if (!l.some(e => e.b === b)) b.placa = null;
   }
 
   /* ---------- Comenzi ---------- */
   const LIM = [.032, 5];
   const tine = () => { v.x = Math.max(-11500, Math.min(11500, v.x)); v.y = Math.max(-15000, Math.min(10500, v.y)); };
-  v.centru = (x, y, s = v.s, anim = true) => { s = Math.max(LIM[0], Math.min(LIM[1], s)); const d = Math.hypot(x - v.x, y - v.y) * v.s; if (!anim || lin.matches || d > W || s / v.s > 3 || v.s / s > 3) { tw = null; v.x = x; v.y = y; v.s = s; } else tw = { t: performance.now(), a: [v.x, v.y, v.s], b: [x, y, s] }; ceva = true; };
+  v.centru = (x, y, s = v.s, anim = true) => { s = Math.max(LIM[0], Math.min(LIM[1], s)); const d = Math.hypot(x - v.x, y - v.y) * v.s; const z = s / v.s; if (!anim || lin.matches || d * Math.min(1, z) > 3 * W) { if (anim) estompat(); tw = null; v.x = x; v.y = y; v.s = s; } else tw = { t: performance.now(), d: Math.min(1100, 450 + 120 * Math.abs(Math.log2(z)) + d * Math.min(1, z) * .15), a: [v.x, v.y, v.s], b: [x, y, s] }; ceva = true; };
   v.incadreaza = (p, max = 1.6) => { if (!p.length || !W) return; const c = Math.cos(v.yaw), n = Math.sin(v.yaw), a = p.map(q => q[0] * c - q[1] * n), b = p.map(q => q[0] * n + q[1] * c), x0 = Math.min(...a), x1 = Math.max(...a), y0 = Math.min(...b), y1 = Math.max(...b), m = W < 641 ? 22 : 56, s = Math.min(max, (W - v.pad[1] - v.pad[3] - 2 * m) / (x1 - x0 || 1), (HH - v.pad[0] - v.pad[2] - 2 * m) / ((y1 - y0) * SP || 1)), X = (x0 + x1) / 2, Y = (y0 + y1) / 2; v.centru(X * c + Y * n, -X * n + Y * c, s); };
   v.zoom = (f, px, py) => { v.folosit = true; const k = camera(); px ??= k.ox; py ??= k.oy; const A = k.I(px, py); tw = null; v.s = Math.max(LIM[0], Math.min(LIM[1], v.s * f)); if (!v.urmarit) { const B = camera().I(px, py); v.x += A[0] - B[0]; v.y += A[1] - B[1]; tine(); } ceva = true; };
   v.roteste = () => { v.yaw = (v.yaw + Math.PI / 2) % TAU; ceva = true; };
+  v.vedere2d = da => { v.plat = da; inclina(da); v.yaw = da ? 0 : .55; ceva = true; };
   v.reda = () => { ceva = true; };
   v.margini = p => { if (p.join() === v.pad.join()) return; const o = camera(); v.pad = p; const n = camera(), A = o.I(n.ox, n.oy); if (W) { v.x = A[0]; v.y = A[1]; } ceva = true; };
   const muta = (dx, dy) => { v.folosit = true; const k = camera(), A = k.I(0, 0), B = k.I(dx, dy); tw = null; v.x -= B[0] - A[0]; v.y -= B[1] - A[1]; tine(); ceva = true; };
@@ -299,8 +327,9 @@ function Harta(cv) {
   return v;
 }
 /* Autobuzul mărit, pentru panou */
-function portret(cv, col, linie) {
+function portret(cv, col, linie, plat) {
   const D = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight, c = cv.getContext('2d'); cv.width = W * D; cv.height = H * D; c.setTransform(D, 0, 0, D, 0, 0);
+  if (plat) { const q = bus2d(c, W / 2, H * .6, Math.min(W * .62, H * 1.1), -.35, col); if (linie) placa(c, q[0], q[1] + H * .06, linie, col, '#fff', 1.2); return; }
   const s = Math.min(W * .062, H * .088), p = .5, yaw = .55, a = Math.cos(yaw), n = Math.sin(yaw), k = { s, yaw, P: (X, Y, z = 0) => [W / 2 + (X * a - Y * n) * s, H * .6 + ((X * n + Y * a) * Math.sin(p) - z * Math.cos(p)) * s, 1] };
-  const q = bus3d(c, k, { x: 0, y: 0, a: .62 - yaw }, 1, { ...B9, dunga: col }); placa(c, q[0], q[1] - 4, linie, col, '#fff', 1.2);
+  const q = bus3d(c, k, { x: 0, y: 0, a: .62 - yaw }, 1, { ...B9, dunga: col }); if (linie) placa(c, q[0], q[1] - 4, linie, col, '#fff', 1.2);
 }
