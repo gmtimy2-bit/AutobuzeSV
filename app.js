@@ -177,7 +177,7 @@ const vederi = {
     const b = [...autobuze.values()].filter(x => s.lines.includes(x.linie)).map(x => ({ x, d: dist(x, s) })).sort((p, q) => p.d - q.d);
     const e = fav.has(s.name), so = sosiri(s), au = new Set(so.map(x => x.b)), rest = b.filter(({ x }) => !au.has(x));
     return `${inapoiSt}<h2 class="mare">${esc(s.name)}</h2>
-      ${so.map(randSosire).join('') || `<p class="nimic">${b.length ? 'Niciun autobuz nu vine acum spre stație.' : 'Niciun autobuz acum pe liniile stației.'}</p>`}${so.length ? '<p class="nota">Timpii sunt estimați din poziția autobuzului și din distanța pe traseu.</p>' : ''}${s.hasFare ? '<p class="nimic" style="padding:4px 0 0">Are automat de bilete</p>' : ''}
+      ${so.map(randSosire).join('') || `<p class="nimic">${b.length ? 'Niciun autobuz nu vine acum spre stație.' : 'Niciun autobuz acum pe liniile stației.'}</p>`}${so.length ? `<p class="nota">${so.some(x => Sosiri.areInvatate(x.b.linie)) ? 'Timpi estimați din poziția autobuzului și din cât au durat drumurile anterioare.' : 'Timpii sunt estimați din poziția autobuzului și din distanța pe traseu.'}</p>` : ''}${s.hasFare ? '<p class="nimic" style="padding:4px 0 0">Are automat de bilete</p>' : ''}
       <div class="act"><button class="${e ? '' : 'plin'}" data-fav="${id}">${e ? 'Scoate de la favorite' : 'Salvează stația'}</button><a href="https://www.google.com/maps?q=${s.lat},${s.lon}" target="_blank" rel="noopener">Google Maps</a>${window.DEMO ? '' : `<a href="${API}/actualizeaza-poza?station=${encodeURIComponent(s.name)}&lat=${s.lat}&lon=${s.lon}">${s.image ? 'Schimbă poza' : 'Adaugă o poză'}</a>`}</div>
       ${s.image && !window.DEMO ? `<img class="poza" loading="lazy" src="${API}/${esc(s.image.replace(/^\//, ''))}" alt="Stația ${esc(s.name)}">` : ''}
       ${rest.length ? `<h3>Fără timp estimat</h3><p class="nota">Abia au apărut pe hartă, stau pe loc sau sunt în afara traseului.</p>${rest.slice(0, 5).map(({ x, d }) => randBus(x, metri(d), true)).join('')}` : ''}
@@ -298,6 +298,9 @@ arata();
 if (window.DEMO) { demo = await (await fetch(window.DEMO)).json(); demo.start = Date.now(); $('eu').hidden = true; nota(window.DEMO_NOTA); }
 let oprit = false; try { oprit = localStorage.getItem('abz_fara_loc') === '1'; } catch {}
 if (!demo && !oprit) porneste(false);
+// Duratele învățate de colector (vezi colector/). Dacă nu e instalat, rămâne calculul din viteze medii.
+const invata = () => fetch(API + '/colector/timpi.php', { signal: AbortSignal.timeout(8000) }).then(r => r.ok ? r.json() : null).then(d => { if (d?.timpi) Sosiri.invata(d.timpi); }).catch(() => {});
+if (!demo) { invata(); setInterval(() => { if (!document.hidden) invata(); }, 9e5); }
 const trasee = ia('rute.json').then(Sosiri.incarca).catch(e => console.warn(e)), primele = trasee.then(bate);
 try { statii = (demo || await (await fetch(API + '/api/data.php')).json()).stations.map(s => { const [X, Y] = metri2(s.lat, s.lon); return { ...s, X, Y, lines: s.lines || [] }; }).sort((a, b) => a.name.localeCompare(b.name, 'ro')); } catch (e) { console.warn(e); }
 for (const s of statii) peId.set(s.id, s);

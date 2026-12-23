@@ -1,0 +1,3 @@
+colector/config.php
+colector/date/*
+!colector/date/.htaccess
