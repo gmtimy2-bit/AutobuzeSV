@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Autobuze Suceava live</title>
+<meta name="description" content="Vezi pe hartă unde este acum fiecare autobuz TPL Suceava. Pozițiile se actualizează la 5 secunde.">
+<!--SITE-->
+<meta name="theme-color" content="#b9d99b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AutobuzeSV">
+<link rel="canonical" href="https://autobuzesv.ro/">
+<link rel="alternate" hreflang="ro" href="https://autobuzesv.ro/">
+<link rel="alternate" hreflang="en" href="https://autobuzesv.ro/suceava-buses-live-tracking">
+<link rel="alternate" hreflang="x-default" href="https://autobuzesv.ro/">
+<link rel="icon" type="image/png" href="https://autobuzesv.ro/favicon.png">
+<link rel="apple-touch-icon" href="https://autobuzesv.ro/favicon.png">
+<meta property="og:title" content="Autobuze Suceava live">
+<meta property="og:description" content="Vezi pe hartă unde este acum fiecare autobuz TPL Suceava.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://autobuzesv.ro/">
+<meta property="og:image" content="https://autobuzesv.ro/og-autobuzesv.jpg">
+<meta name="google-adsense-account" content="ca-pub-3473564817172821">
+<script>
+// Reclamele, statisticile și service worker-ul pornesc doar pe site-ul adevărat.
+if(/(^|\.)autobuzesv\.ro$/.test(location.hostname)){
+for(const [u,c] of [['https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3473564817172821',1],['https://www.googletagmanager.com/gtag/js?id=G-ZDNB8T5DWL']]){const s=document.createElement('script');s.async=true;s.src=u;if(c)s.crossOrigin='anonymous';document.head.append(s)}
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-ZDNB8T5DWL');
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{}));
+}</script>
+<!--/SITE-->
+<link rel="preload" href="overpass.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://autobuzesv.ro" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<section id="panou" aria-label="Linii și stații">
+  <div id="maner" aria-hidden="true"></div>
+  <button id="inchide" aria-label="Închide, arată toată harta"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <header>
+    <h1>Autobuze Suceava</h1>
+    <p id="stare">Se încarcă autobuzele</p>
+    <div class="file"><button data-meniu="linii">Linii</button><button data-meniu="statii">Stații</button></div>
+    <input id="cauta" type="search" placeholder="Caută linia sau stația" aria-label="Caută linia sau stația" autocomplete="off">
+  </header>
+  <div id="vedere"></div>
+  <nav class="jos"><a href="#despre">Despre</a><a href="https://autobuzesv.ro/suceava-buses-live-tracking" hreflang="en">English</a></nav>
+</section>
+<main id="harta" aria-label="Harta autobuzelor">
+  <canvas id="h" tabindex="0" aria-label="Harta orașului. Trage ca s-o miști, săgețile și tastele plus și minus merg și ele."></canvas>
+  <p id="pastila" role="status">Se încarcă autobuzele</p>
+  <p id="nota" hidden></p>
+  <div class="ctl">
+    <button id="eu" aria-label="Locația mea" title="Locația mea" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+    <button id="tot" aria-label="Arată toate autobuzele" title="Arată toate autobuzele"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    <button id="rot" aria-label="Rotește harta" title="Rotește harta, vârful roșu arată nordul"><svg id="ac" viewBox="0 0 24 24" style="stroke:none"><path d="M12 2l5 10H7z" fill="#cf3a26"/><path d="M12 22l5-10H7z" fill="#aeb3bf"/></svg></button>
+    <button id="zp" aria-label="Mărește" title="Mărește"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button id="zm" aria-label="Micșorează" title="Micșorează"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  </div>
+<a class="osm" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+</main>
+<nav id="bara" aria-label="Meniu">
+  <button data-meniu="harta"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg>Harta</button>
+  <button data-meniu="linii"><svg viewBox="0 0 24 24"><path d="M5 4h14v13H5zM5 11h14M8 17v3M16 17v3"/></svg>Linii</button>
+  <button data-meniu="statii"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.5 7-11.5A7 7 0 005 9.500C5 14.500 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Stații</button>
+</nav>
+<template id="despre">
+  <h2 class="mare" style="margin:4px 0 14px">Despre hartă</h2>
+  <p>Harta arată unde se află autobuzele TPL Suceava, pe liniile din oraș și pe cele metropolitane. Pozițiile vin de la sistemul de urmărire al vehiculelor și se actualizează la 5 secunde.</p>
+  <p>Alege o linie ca să vezi doar autobuzele și stațiile ei. Apasă pe un autobuz ca să îl urmărești. Apasă pe o stație ca să vezi ce autobuze sunt în apropiere.</p>
+  <p>Timpii de sosire sunt estimați: ținem cont de poziția și direcția autobuzului, de distanța pe traseu și de opriri, nu de trafic. Traseele sunt deduse din stații și străzi, așa că pot diferi pe alocuri de cele reale. Clădirile sunt din OpenStreetMap, dar înălțimea multora e aproximată, iar copacii sunt decorativi.</p>
+  <p>Contact: <a href="mailto:contact@autobuzesv.ro">contact@autobuzesv.ro</a></p>
+  <p>Lipsește o stație? <a href="https://autobuzesv.ro/contribuie">Adaug-o aici</a>.</p>
+  <p>Parteneri: <a href="https://desfundari24.ro/">Desfundari24.ro</a>, <a href="https://vidanjasuceava.ro/">VidanjaSuceava.ro</a></p>
+</template>
+<script src="harta3d.js"></script>
+<script src="sosiri.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

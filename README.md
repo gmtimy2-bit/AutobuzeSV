@@ -1,0 +1,12 @@
+# Autobuze Suceava live
+
+Harta 3D cu autobuzele TPL Suceava în timp real, cu stații și timpi de sosire estimați.
+
+Pagina: https://gmtimy2-bit.github.io/Autobuzesv/
+
+- Pozițiile și stațiile vin de la [autobuzesv.ro](https://autobuzesv.ro), la 5 secunde.
+- Fără build: fișierele se servesc așa cum sunt.
+- `harta3d.js` desenează orașul, `sosiri.js` calculează sosirile, `app.js` e interfața.
+- `rute.json` conține traseele, deduse din stații și străzi.
+
+Date hartă © [OpenStreetMap](https://www.openstreetmap.org/copyright), licență ODbL. Font Overpass, licență SIL OFL 1.1.
