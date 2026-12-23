@@ -2,7 +2,7 @@
 
 Harta 3D cu autobuzele TPL Suceava în timp real, cu stații și timpi de sosire estimați.
 
-Pagina: https://gmtimy2-bit.github.io/Autobuzesv/
+Pagina: https://gmtimy2-bit.github.io/AutobuzeSV/
 
 - Pozițiile și stațiile vin de la [autobuzesv.ro](https://autobuzesv.ro), la 5 secunde.
 - Fără build: fișierele se servesc așa cum sunt.
