@@ -29,7 +29,7 @@ const Sosiri = (() => {
   function aseaza(b) {
     const r = R[b.linie]; if (b.rl !== b.linie) { b.rl = b.linie; b.s = b.sr = null; b.sens = 0; }
     if (!r) return; const q = proiectie(r, b.X, b.Y, b.s);
-    if (q[1] > 150) { b.s = b.sr = null; b.sens = 0; return; }          // în afara traseului
+    if (q[1] > 250) { b.s = b.sr = null; b.sens = 0; return; }          // în afara traseului
     b.s = q[0]; b.sr ??= b.s;
     if (Math.abs(b.s - b.sr) > 30) { b.sens = Math.sign(b.s - b.sr); b.sr = b.s; }
     else if (b.sens && (b.s - b.sr) * b.sens > 0) b.sr = b.s;
