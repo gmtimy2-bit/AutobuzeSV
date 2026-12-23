@@ -300,12 +300,16 @@ function Harta(cv) {
   v.margini = p => { if (p.join() === v.pad.join()) return; const o = camera(); v.pad = p; const n = camera(), A = o.I(n.ox, n.oy); if (W) { v.x = A[0]; v.y = A[1]; } ceva = true; };
   const muta = (dx, dy) => { v.folosit = true; const k = camera(), A = k.I(0, 0), B = k.I(dx, dy); tw = null; v.x -= B[0] - A[0]; v.y -= B[1] - A[1]; tine(); ceva = true; };
   const deg = new Map(); let drum = 0, vit = [0, 0], tv = 0;
+  // Slider invizibil: cu degetul pe marginea din dreapta, în sus apropie și în jos depărtează. glis: 0 = nu, 1 = poate, 2 = zoom.
+  const MARGINE = 48; let glis = 0, start = [0, 0];
   const loc = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); if (!deg.size) drum = 0; alunec = null; vit = [0, 0]; deg.set(e.pointerId, loc(e)); });
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); if (!deg.size) drum = 0; alunec = null; vit = [0, 0]; start = loc(e); glis = e.pointerType === 'touch' && !deg.size && start[0] > W - MARGINE ? 1 : 0; deg.set(e.pointerId, start); });
   cv.addEventListener('pointermove', e => {
     const p = deg.get(e.pointerId), q = loc(e); if (!p) { if (e.pointerType === 'mouse') cv.style.cursor = tinta(q) ? 'pointer' : ''; return; }
     const alt = [...deg].find(d => d[0] !== e.pointerId)?.[1]; drum += Math.hypot(q[0] - p[0], q[1] - p[1]);
-    if (alt) { v.zoom(Math.hypot(q[0] - alt[0], q[1] - alt[1]) / (Math.hypot(p[0] - alt[0], p[1] - alt[1]) || 1), (q[0] + alt[0]) / 2, (q[1] + alt[1]) / 2); if (!v.urmarit) muta((q[0] - p[0]) / 2, (q[1] - p[1]) / 2); drum = 99; }
+    if (glis === 1 && drum > 6) glis = Math.abs(q[1] - start[1]) > Math.abs(q[0] - start[0]) ? 2 : 0;
+    if (alt) { glis = 0; v.zoom(Math.hypot(q[0] - alt[0], q[1] - alt[1]) / (Math.hypot(p[0] - alt[0], p[1] - alt[1]) || 1), (q[0] + alt[0]) / 2, (q[1] + alt[1]) / 2); if (!v.urmarit) muta((q[0] - p[0]) / 2, (q[1] - p[1]) / 2); drum = 99; }
+    else if (glis === 2) v.zoom(Math.exp((p[1] - q[1]) * .011));
     else if (drum > 6) { v.peTras(); muta(q[0] - p[0], q[1] - p[1]); const d = Math.max(4, e.timeStamp - tv); vit = [0, 1].map(i => vit[i] * .6 + (q[i] - p[i]) / d * .4); }
     tv = e.timeStamp;
     deg.set(e.pointerId, q);
