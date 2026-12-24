@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "Autobuze Suceava live",
+  "short_name": "AutobuzeSV",
+  "description": "Vezi pe hartă unde este acum fiecare autobuz TPL Suceava.",
+  "lang": "ro",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#b9d99b",
+  "theme_color": "#b9d99b",
+  "categories": ["travel", "navigation"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-masca.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Stații", "url": "./#statii", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Linii", "url": "./#linii", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}

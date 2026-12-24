@@ -7,14 +7,16 @@
 <meta name="description" content="Vezi pe hartă unde este acum fiecare autobuz TPL Suceava. Pozițiile se actualizează la câteva secunde.">
 <!--SITE-->
 <meta name="theme-color" content="#b9d99b">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AutobuzeSV">
 <link rel="canonical" href="https://autobuzesv.ro/">
 <link rel="alternate" hreflang="ro" href="https://autobuzesv.ro/">
 <link rel="alternate" hreflang="en" href="https://autobuzesv.ro/suceava-buses-live-tracking">
 <link rel="alternate" hreflang="x-default" href="https://autobuzesv.ro/">
-<link rel="icon" type="image/png" href="https://autobuzesv.ro/favicon.png">
-<link rel="apple-touch-icon" href="https://autobuzesv.ro/favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-apple.png">
 <meta property="og:title" content="Autobuze Suceava live">
 <meta property="og:description" content="Vezi pe hartă unde este acum fiecare autobuz TPL Suceava.">
 <meta property="og:type" content="website">
@@ -31,7 +33,7 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 <!--/SITE-->
 <link rel="preload" href="overpass.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://autobuzesv.ro" crossorigin>
-<link rel="stylesheet" href="app.css?v=8">
+<link rel="stylesheet" href="app.css?v=9">
 </head>
 <body>
 <section id="panou" aria-label="Linii și stații">
@@ -74,10 +76,10 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
   <p>Contact: <a href="mailto:contact@autobuzesv.ro">contact@autobuzesv.ro</a></p>
   <p>Parteneri: <a href="https://desfundari24.ro/">Desfundari24.ro</a>, <a href="https://vidanjasuceava.ro/">VidanjaSuceava.ro</a></p>
 </template>
-<script src="harta3d.js?v=8"></script>
-<script src="flota.js?v=8"></script>
-<script src="sosiri.js?v=8"></script>
-<script src="orar.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="harta3d.js?v=9"></script>
+<script src="flota.js?v=9"></script>
+<script src="sosiri.js?v=9"></script>
+<script src="orar.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
