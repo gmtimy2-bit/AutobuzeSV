@@ -8,6 +8,7 @@ Pagina: https://gmtimy2-bit.github.io/AutobuzeSV/
 - Fără build: fișierele se servesc așa cum sunt.
 - `harta3d.js` desenează orașul, `sosiri.js` calculează sosirile, `app.js` e interfața.
 - `flota.js` spune ce autobuze sunt mari (12 m) și care sunt mici (6 m), după numărul de înmatriculare.
+- `orar.js` și `orar.json` conțin orarul TPL (preluat de pe tpl-sv.ro pe 24.12.2026) și programul de sărbători; când TPL schimbă orele, se schimbă în `orar.json`.
 - `rute.json` conține traseele, deduse din stații și străzi.
 
 Date hartă © [OpenStreetMap](https://www.openstreetmap.org/copyright), licență ODbL. Font Overpass, licență SIL OFL 1.1.

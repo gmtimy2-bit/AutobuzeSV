@@ -53,8 +53,10 @@ const Sosiri = (() => {
     if (d > -35) return { t: d < 35 ? 0 : intre(r, b.s, st[1]), sens: b.sens, intors: false };
     const cap = b.sens > 0 ? r.L : 0; return { t: intre(r, b.s, cap) + pauza(r, b.sens) + intre(r, cap, st[1]), sens: -b.sens, intors: true };
   }
+  /* Secunde de când a trecut prin stație, în mersul de acum; null dacă nu a ajuns la ea. */
+  function trecut(b, id) { const r = R[b.linie], st = r && b.s != null && b.sens && r.s.find(x => x[0] === id); return st && (b.s - st[1]) * b.sens >= 35 ? intre(r, st[1], b.s) : null; }
   const capat = (l, sens) => { const r = R[l]; return r && r.s[sens > 0 ? r.s.length - 1 : 0][0]; };
   const urmatoare = (b, n) => { const r = R[b.linie]; if (!r || b.s == null || !b.sens) return []; const l = r.s.filter(x => (x[1] - b.s) * b.sens > -35); if (b.sens < 0) l.reverse(); return l.slice(0, n).map(x => ({ id: x[0], t: pana(b, x[0]).t })); };
-  return { R, incarca, invata: d => { inv = d || {}; }, areInvatate: l => !!inv[l], aseaza, pana, capat, urmatoare, intre, proiectie };
+  return { R, incarca, invata: d => { inv = d || {}; }, areInvatate: l => !!inv[l], aseaza, pana, trecut, capat, urmatoare, intre, proiectie };
 })();
 if (typeof module !== 'undefined') module.exports = Sosiri;

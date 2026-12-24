@@ -117,3 +117,14 @@ details[open] summary::after{transform:rotate(225deg) translate(-2px,-2px)}
  #nota{left:10px;right:auto;top:54px;max-width:calc(100% - 20px)}
 }
 @media(prefers-reduced-motion:reduce){*,::before{transition:none!important}}
+
+/* Orar */
+.rand em.viu::before,.punct{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#1d8a4a;margin-right:6px;vertical-align:1px}
+h4{margin:14px 0 6px;font-size:15px;font-weight:600}
+.zile{display:grid;grid-template-columns:auto auto auto auto;gap:4px;background:var(--field);border-radius:9px;padding:4px;margin-bottom:8px}
+.zile button{height:40px;padding:3px 4px 0;text-align:center;font-size:14px;font-weight:600;color:var(--soft);border-radius:6px;white-space:nowrap}
+.zile [aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #1f243333}
+.ore{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:2px;font-variant-numeric:tabular-nums}
+.ore li{padding:6px 0 4px;text-align:center;border-radius:6px}
+.ore .dus{color:var(--soft);opacity:.65}
+.ore .urm{background:var(--ink);color:var(--bg);font-weight:700}
