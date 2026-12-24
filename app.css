@@ -128,3 +128,4 @@ h4{margin:14px 0 6px;font-size:15px;font-weight:600}
 .ore li{padding:6px 0 4px;text-align:center;border-radius:6px}
 .ore .dus{color:var(--soft);opacity:.65}
 .ore .urm{background:var(--ink);color:var(--bg);font-weight:700}
+.ascuns{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}

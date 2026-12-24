@@ -4,7 +4,8 @@ Harta 3D cu autobuzele TPL Suceava în timp real, cu stații și timpi de sosire
 
 Pagina: https://gmtimy2-bit.github.io/AutobuzeSV/
 
-- Pozițiile și stațiile vin de la [autobuzesv.ro](https://autobuzesv.ro), la 5 secunde.
+- Pozițiile și stațiile vin de la [autobuzesv.ro](https://autobuzesv.ro), noi cam la 6 secunde. Autobuzele parcate în garajele TPL sunt ascunse.
+- La fiecare versiune: crește `?v=N` în `index.html` și același număr în `versiune.json`; telefoanele cu pagina deschisă trec singure la ea.
 - Fără build: fișierele se servesc așa cum sunt.
 - `harta3d.js` desenează orașul, `sosiri.js` calculează sosirile, `app.js` e interfața.
 - `flota.js` spune ce autobuze sunt mari (12 m) și care sunt mici (6 m), după numărul de înmatriculare.

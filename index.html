@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Autobuze Suceava live</title>
-<meta name="description" content="Vezi pe hartă unde este acum fiecare autobuz TPL Suceava. Pozițiile se actualizează la 5 secunde.">
+<meta name="description" content="Vezi pe hartă unde este acum fiecare autobuz TPL Suceava. Pozițiile se actualizează la câteva secunde.">
 <!--SITE-->
 <meta name="theme-color" content="#b9d99b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -31,7 +31,7 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 <!--/SITE-->
 <link rel="preload" href="overpass.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://autobuzesv.ro" crossorigin>
-<link rel="stylesheet" href="app.css?v=7">
+<link rel="stylesheet" href="app.css?v=8">
 </head>
 <body>
 <section id="panou" aria-label="Linii și stații">
@@ -48,8 +48,9 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 </section>
 <main id="harta" aria-label="Harta autobuzelor">
   <canvas id="h" tabindex="0" aria-label="Harta orașului. Trage ca s-o miști, săgețile și tastele plus și minus merg și ele."></canvas>
-  <p id="pastila" role="status">Se încarcă autobuzele</p>
-  <p id="nota" hidden></p>
+  <p id="pastila">Se încarcă autobuzele</p>
+  <p id="nota" role="status" hidden></p>
+  <p id="anunt" class="ascuns" role="status"></p>
   <div class="ctl">
     <button id="eu" aria-label="Locația mea" title="Locația mea" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
     <button id="tot" aria-label="Arată toate autobuzele" title="Arată toate autobuzele"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
@@ -67,16 +68,16 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 </nav>
 <template id="despre">
   <h2 class="mare" style="margin:4px 0 14px">Despre hartă</h2>
-  <p>Harta arată unde se află autobuzele TPL Suceava, pe liniile din oraș și pe cele metropolitane. Pozițiile vin de la sistemul de urmărire al vehiculelor și se actualizează la 5 secunde.</p>
+  <p>Harta arată unde se află autobuzele TPL Suceava, pe liniile din oraș și pe cele metropolitane. Pozițiile vin de la sistemul de urmărire al vehiculelor și se schimbă cam la 6 secunde, atât de des le trimite sistemul. Autobuzele parcate în garaj nu apar.</p>
   <p>Alege o linie ca să vezi doar autobuzele și stațiile ei. Apasă pe un autobuz ca să îl urmărești. Autobuzele mari au 12 metri, iar cele mici 6 metri și sunt desenate pe jumătate de lungi. Pe telefon, trage cu degetul în sus sau în jos pe marginea din dreapta ca să apropii sau să depărtezi harta. Apasă pe o stație ca să vezi ce autobuze sunt în apropiere.</p>
   <p>La fiecare stație vezi următoarele două treceri ale fiecărei linii; orarul întreg e pe pagina liniei și a autobuzului. Orele vin din programul TPL Suceava, iar minutele până la stație sunt aproximative. Când autobuzul e pe hartă, timpul lui e estimat din mers: ținem cont de poziția și direcția autobuzului, de distanța pe traseu și de opriri, nu de trafic. Traseele sunt deduse din stații și străzi, așa că pot diferi pe alocuri de cele reale. Clădirile sunt din OpenStreetMap, dar înălțimea multora e aproximată, iar copacii sunt decorativi.</p>
   <p>Contact: <a href="mailto:contact@autobuzesv.ro">contact@autobuzesv.ro</a></p>
   <p>Parteneri: <a href="https://desfundari24.ro/">Desfundari24.ro</a>, <a href="https://vidanjasuceava.ro/">VidanjaSuceava.ro</a></p>
 </template>
-<script src="harta3d.js?v=7"></script>
-<script src="flota.js?v=7"></script>
-<script src="sosiri.js?v=7"></script>
-<script src="orar.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="harta3d.js?v=8"></script>
+<script src="flota.js?v=8"></script>
+<script src="sosiri.js?v=8"></script>
+<script src="orar.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

@@ -31,32 +31,44 @@ const Sosiri = (() => {
     for (let i = 1; i < r.s.length; i++) {
       const [ia, sa] = r.s[i - 1], [ib, sb] = r.s[i], x = Math.max(lo, sa), y = Math.min(hi, sb); if (y <= x) continue;
       const d = I?.[sens > 0 ? ia + '>' + ib : ib + '>' + ia], cap = sens > 0 ? sb : sa;
-      t += d != null ? d * (y - x) / (sb - sa) : timp(r, y) - timp(r, x) + (cap > lo + 25 && cap < hi - 25 ? r.o : 0);
+      t += d != null ? d * (y - x) / (sb - sa) : timp(r, y) - timp(r, x) + (cap > lo + 25 && cap < hi - 25 && sb - sa > 90 ? r.o : 0);
     }
     return t;
   }
   const pauza = (r, sens) => { const c = r.s[sens > 0 ? r.s.length - 1 : 0][0]; return inv[r.l]?.[sens]?.[c + '>' + c] ?? PAUZA; };
-  /* Actualizează b.s (metri pe traseu) și b.sens (+1, -1, 0 = încă necunoscut). */
-  function aseaza(b) {
-    const r = R[b.linie]; if (b.rl !== b.linie) { b.rl = b.linie; b.s = b.sr = null; b.sens = 0; }
-    if (!r) return; const q = proiectie(r, b.X, b.Y, b.s);
+  /* Actualizează b.s (metri pe traseu), b.sens (+1, -1, 0 = încă necunoscut) și b.trec (când a trecut prin fiecare stație).
+     b.sta = nu se poate spune când ajunge: așteaptă la capăt sau stă pe loc de mult. b.laCapat = așteaptă la capăt. */
+  const CAPAT = 150;
+  function aseaza(b, acum = Date.now()) {
+    const r = R[b.linie]; if (b.rl !== b.linie) { b.rl = b.linie; b.s = b.sr = null; b.sens = 0; b.trec = new Map(); }
+    b.sta = b.laCapat = false;
+    if (!r) return; const q = proiectie(r, b.X, b.Y, b.s), de = b.s;
     if (q[1] > 250) { b.s = b.sr = null; b.sens = 0; return; }          // în afara traseului
     b.s = q[0]; b.sr ??= b.s;
     if (Math.abs(b.s - b.sr) > 30) { b.sens = Math.sign(b.s - b.sr); b.sr = b.s; }
     else if (b.sens && (b.s - b.sr) * b.sens > 0) b.sr = b.s;
-    if (!b.sens) b.sens = b.s < 120 ? 1 : b.s > r.L - 120 ? -1 : 0;
+    if (de != null && b.sens && (b.s - de) * b.sens > 0) for (const [id, m] of r.s) if ((m - de) * b.sens >= -1 && (b.s - m) * b.sens > 0) b.trec.set(id + '|' + b.sens, acum);
+    const stat = acum - (b.miscat || b.vazut || acum);
+    b.laCapat = (b.s < CAPAT || b.s > r.L - CAPAT) && (!b.sens || stat > 90000);
+    b.sta = b.laCapat || stat > 240000;
   }
+  /* De la o citire veche nu se poate deduce direcția: o luăm de la capăt. */
+  const uita = b => { b.s = b.sr = null; b.sens = 0; b.trec = new Map(); };
   /* Secunde până la stație. intors = ajunge abia după ce întoarce la capăt. null = nu se poate spune. */
   function pana(b, id) {
-    const r = R[b.linie]; if (!r || b.s == null || !b.sens) return null;
+    const r = R[b.linie]; if (!r || b.s == null || !b.sens || b.sta) return null;
     const st = r.s.find(x => x[0] === id); if (!st) return null; const d = (st[1] - b.s) * b.sens;
     if (d > -35) return { t: d < 35 ? 0 : intre(r, b.s, st[1]), sens: b.sens, intors: false };
     const cap = b.sens > 0 ? r.L : 0; return { t: intre(r, b.s, cap) + pauza(r, b.sens) + intre(r, cap, st[1]), sens: -b.sens, intors: true };
   }
-  /* Secunde de când a trecut prin stație, în mersul de acum; null dacă nu a ajuns la ea. */
-  function trecut(b, id) { const r = R[b.linie], st = r && b.s != null && b.sens && r.s.find(x => x[0] === id); return st && (b.s - st[1]) * b.sens >= 35 ? intre(r, st[1], b.s) : null; }
+  /* Secunde de când a trecut prin stație în sensul dat: ora văzută, altfel calculată din mers. null = nu a trecut. */
+  function trecut(b, id, sens = b.sens, acum = Date.now()) {
+    const r = R[b.linie], v = b.trec?.get(id + '|' + sens); if (v) return (acum - v) / 1000;
+    if (b.sta || !b.sens || b.sens !== sens || b.s == null) return null;
+    const st = r?.s.find(x => x[0] === id); return st && (b.s - st[1]) * b.sens >= 35 ? intre(r, st[1], b.s) : null;
+  }
   const capat = (l, sens) => { const r = R[l]; return r && r.s[sens > 0 ? r.s.length - 1 : 0][0]; };
-  const urmatoare = (b, n) => { const r = R[b.linie]; if (!r || b.s == null || !b.sens) return []; const l = r.s.filter(x => (x[1] - b.s) * b.sens > -35); if (b.sens < 0) l.reverse(); return l.slice(0, n).map(x => ({ id: x[0], t: pana(b, x[0]).t })); };
-  return { R, incarca, invata: d => { inv = d || {}; }, areInvatate: l => !!inv[l], aseaza, pana, trecut, capat, urmatoare, intre, proiectie };
+  const urmatoare = (b, n) => { const r = R[b.linie]; if (!r || b.s == null || !b.sens || b.sta) return []; const l = r.s.filter(x => (x[1] - b.s) * b.sens > -35); if (b.sens < 0) l.reverse(); return l.slice(0, n).map(x => ({ id: x[0], t: pana(b, x[0]).t })); };
+  return { R, incarca, invata: d => { inv = d || {}; }, areInvatate: l => !!inv[l], aseaza, uita, pana, trecut, capat, urmatoare, intre, proiectie };
 })();
 if (typeof module !== 'undefined') module.exports = Sosiri;

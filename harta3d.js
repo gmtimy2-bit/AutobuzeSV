@@ -184,7 +184,8 @@ function Pictor(panza) {
     cladiri(l) { l.forEach((a, id) => { const p = desf(a, 2), o = cutie(p); baga(D.c, cel(o[0], o[1], 250), { p, o, h: a[0], ac: a[1], id, sens: semn(p) }); }); }
   };
 }
-const ia = u => fetch(u).then(r => { if (!r.ok) throw Error(u + ' ' + r.status); return r.json(); });
+const VERSIUNE = (typeof document === 'undefined' ? location.search : (document.currentScript?.src || '').split('?')[1] || '').replace(/^\?/, '');
+const ia = u => fetch(VERSIUNE ? u + '?' + VERSIUNE : u).then(r => { if (!r.ok) throw Error(u + ' ' + r.status); return r.json(); });
 /* Partea din worker */
 if (typeof document === 'undefined') {
   const P = Pictor(() => new OffscreenCanvas(1, 1)), gata = () => postMessage({ gata: 1 });
@@ -239,7 +240,7 @@ function Harta(cv) {
   }
   function misca(b, acum, dt) {
     const e = 1 - Math.exp(-dt / 170);
-    if (b.t0 != null) { const t = lin.matches ? 1 : Math.min(1, (acum - b.t0) / 4300); b.cx = b.ax + (b.X - b.ax) * t; b.cy = b.ay + (b.Y - b.ay) * t; if (t === 1) b.t0 = null; }
+    if (b.t0 != null) { const t = lin.matches ? 1 : Math.min(1, (acum - b.t0) / (b.dur || 5500)); b.cx = b.ax + (b.X - b.ax) * t; b.cy = b.ay + (b.Y - b.ay) * t; if (t === 1) b.t0 = null; }
     const cer = [b.cx, b.cy, b.dir, seg.size].join(); if (cer !== b.cer) { b.cer = cer; b.tinta = peStrada(b.cx, b.cy, b.dir); }
     const [x, y, a] = b.tinta; if (b.px == null || lin.matches || Math.hypot(x - b.px, y - b.py) > 400) { b.px = x; b.py = y; b.a = a; return true; }
     const dx = x - b.px, dy = y - b.py, da = Math.atan2(Math.sin(a - b.a), Math.cos(a - b.a)); if (Math.abs(dx) + Math.abs(dy) < .05 && Math.abs(da) < .01) return b.t0 != null;
@@ -272,7 +273,7 @@ function Harta(cv) {
     const et = [];
     for (const t of v.statii) {
       const g = k.P(t.X, t.Y); if (g[0] < -30 || g[0] > W + 30 || g[1] < -10 || g[1] > HH + 60) continue; const mare = v.s > 1.1 || t.ales, sus = mare && !v.plat ? 26 : 0;
-      if (mare) { c.strokeStyle = '#4a4f5e'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(g[0], g[1]); c.lineTo(g[0], g[1] - sus); c.stroke(); const R = t.ales ? 13 : 9; c.fillStyle = t.col || '#2456d6'; c.strokeStyle = '#fff'; c.lineWidth = 2; rr(c, g[0] - R, g[1] - sus - R, 2 * R, 2 * R, 4); c.fill(); c.stroke(); c.fillStyle = '#fff'; if (t.fav) { c.beginPath(); for (let i = 0; i < 10; i++) { const w = i * Math.PI / 5 - Math.PI / 2, r = R * (i % 2 ? .3 : .68); c.lineTo(g[0] + Math.cos(w) * r, g[1] - sus + Math.sin(w) * r); } c.fill(); } else { rr(c, g[0] - R * .5, g[1] - sus - R * .55, R, R * .85, 2); c.fill(); for (const o of [-.27, .27]) { c.beginPath(); c.arc(g[0] + o * R, g[1] - sus + R * .42, R * .15, 0, TAU); c.fill(); } } if (v.s > 1.5 || t.ales) et.push([g[0], g[1] + (v.plat ? R + 11 : 12), t.nume]); }
+      if (mare) { c.strokeStyle = '#4a4f5e'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(g[0], g[1]); c.lineTo(g[0], g[1] - sus); c.stroke(); const R = t.ales ? 13 : 9; c.fillStyle = t.col || '#2456d6'; c.strokeStyle = '#fff'; c.lineWidth = 2; rr(c, g[0] - R, g[1] - sus - R, 2 * R, 2 * R, 4); c.fill(); c.stroke(); c.fillStyle = '#fff'; if (t.fav) { c.beginPath(); for (let i = 0; i < 10; i++) { const w = i * Math.PI / 5 - Math.PI / 2, r = R * (i % 2 ? .3 : .68); c.lineTo(g[0] + Math.cos(w) * r, g[1] - sus + Math.sin(w) * r); } c.fill(); } else { rr(c, g[0] - R * .5, g[1] - sus - R * .55, R, R * .85, 2); c.fill(); for (const o of [-.27, .27]) { c.beginPath(); c.arc(g[0] + o * R, g[1] - sus + R * .42, R * .15, 0, TAU); c.fill(); } } if (v.s > 1.5 || t.ales) et[t.ales ? 'unshift' : 'push']([g[0], g[1] + (v.plat ? R + 11 : 12), t.nume]); }
       else { c.fillStyle = t.fav ? '#1f2433' : '#fff'; c.strokeStyle = t.col || '#1f2433'; c.lineWidth = 3; c.beginPath(); c.arc(g[0], g[1], 5, 0, TAU); c.fill(); c.stroke(); }
     }
     const pusE = []; for (const e of et) if (!pusE.some(p => Math.abs(p[0] - e[0]) < 110 && Math.abs(p[1] - e[1]) < 16)) { pusE.push(e); txt(c, e[2], e[0], e[1], '700 13px Overpass,sans-serif', '#1f2433', '#fff'); }
