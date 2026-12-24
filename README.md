@@ -7,6 +7,7 @@ Pagina: https://gmtimy2-bit.github.io/AutobuzeSV/
 - Pozițiile și stațiile vin de la [autobuzesv.ro](https://autobuzesv.ro), la 5 secunde.
 - Fără build: fișierele se servesc așa cum sunt.
 - `harta3d.js` desenează orașul, `sosiri.js` calculează sosirile, `app.js` e interfața.
+- `flota.js` spune ce autobuze sunt mari (12 m) și care sunt mici (6 m), după numărul de înmatriculare.
 - `rute.json` conține traseele, deduse din stații și străzi.
 
 Date hartă © [OpenStreetMap](https://www.openstreetmap.org/copyright), licență ODbL. Font Overpass, licență SIL OFL 1.1.

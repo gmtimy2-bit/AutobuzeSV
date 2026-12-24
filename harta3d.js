@@ -42,8 +42,9 @@ function pom(c, k, x, y, m, id) {
   c.fillStyle = m.frunza; c.beginPath(); c.arc(b[0], b[1], r * s, 0, TAU); c.fill();
   c.fillStyle = m.frunza2; c.beginPath(); c.arc(b[0] - r * s * .25, b[1] - r * s * .28, r * s * .62, 0, TAU); c.fill();
 }
-function bus3d(c, k, b, K, m) {
-  const ca = Math.cos(b.a), sa = Math.sin(b.a), Lg = 12 * K, W = 2.7 * K, H = 3.3 * K;
+/* mic = microbuz de 6 m; altfel autobuz de 12 m */
+function bus3d(c, k, b, K, m, mic) {
+  const ca = Math.cos(b.a), sa = Math.sin(b.a), Lg = (mic ? 6 : 12) * K, W = (mic ? 2.2 : 2.7) * K, H = (mic ? 2.75 : 3.3) * K;
   const Q = (u, v, z) => k.P(b.x + ca * u * Lg / 2 - sa * v * W / 2, b.y + sa * u * Lg / 2 + ca * v * W / 2, z * H);
   const f = (pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fill(); };
   const G = [Q(-1.03, -1.15, 0), Q(1.03, -1.15, 0), Q(1.03, 1.15, 0), Q(-1.03, 1.15, 0)]; c.globalAlpha = .35; f(G, '#000'); c.globalAlpha = 1;
@@ -53,9 +54,9 @@ function bus3d(c, k, b, K, m) {
   for (const v of [-1, 1]) if (spre(-sa * v, ca * v)) fete.push(() => {
     const F = (u1, u2, z1, z2, col) => f([Q(u1, v, z1), Q(u2, v, z1), Q(u2, v, z2), Q(u1, v, z2)], col);
     F(-1, 1, .1, 1, m.lat); F(-1, 1, .1, .3, m.dunga); F(-.95, .97, .42, .84, m.sticla);
-    for (let u = -.62; u < .9; u += .32) F(u - .012, u + .012, .42, .84, m.lat);
-    if (v > 0) for (const u of [.62, .02, -.6]) { F(u - .1, u + .1, .13, .84, m.usa); F(u - .008, u + .008, .13, .84, m.lat); }
-    for (const u of [.42, -.42]) { const r = .17; c.fillStyle = '#17181b'; c.beginPath(); for (let i = 0; i < 14; i++) { const t = i / 14 * TAU, q = Q(u + Math.cos(t) * r * H / Lg * 2, v, .16 + Math.sin(t) * r); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.fill(); const q = Q(u, v, .16); c.fillStyle = '#9a9da3'; c.beginPath(); c.arc(q[0], q[1], .07 * H * k.s * q[2], 0, TAU); c.fill(); }
+    for (let u = mic ? -.4 : -.62; u < .9; u += mic ? .5 : .32) F(u - .012, u + .012, .42, .84, m.lat);
+    if (v > 0) for (const u of mic ? [.1] : [.62, .02, -.6]) { const l = mic ? .17 : .1; F(u - l, u + l, .13, .84, m.usa); F(u - .008, u + .008, .13, .84, m.lat); }
+    for (const u of mic ? [.6, -.6] : [.42, -.42]) { const r = .17; c.fillStyle = '#17181b'; c.beginPath(); for (let i = 0; i < 14; i++) { const t = i / 14 * TAU, q = Q(u + Math.cos(t) * r * H / Lg * 2, v, .16 + Math.sin(t) * r); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.fill(); const q = Q(u, v, .16); c.fillStyle = '#9a9da3'; c.beginPath(); c.arc(q[0], q[1], .07 * H * k.s * q[2], 0, TAU); c.fill(); }
   });
   for (const u of [-1, 1]) if (spre(ca * u, sa * u)) fete.push(() => {
     const F = (v1, v2, z1, z2, col) => f([Q(u, v1, z1), Q(u, v2, z1), Q(u, v2, z2), Q(u, v1, z2)], col);
@@ -64,7 +65,7 @@ function bus3d(c, k, b, K, m) {
   });
   fete.forEach(x => x());
   f([Q(-1, -1, 1), Q(1, -1, 1), Q(1, 1, 1), Q(-1, 1, 1)], m.sus);
-  for (const [a, z] of [[-.7, -.25], [.15, .55]]) { f([Q(a, .6, 1), Q(z, .6, 1), Q(z, .6, 1.1), Q(a, .6, 1.1)], m.fata); f([Q(a, -.6, 1.1), Q(z, -.6, 1.1), Q(z, .6, 1.1), Q(a, .6, 1.1)], m.ac); }
+  for (const [a, z] of mic ? [[-.6, .1]] : [[-.7, -.25], [.15, .55]]) { f([Q(a, .6, 1), Q(z, .6, 1), Q(z, .6, 1.1), Q(a, .6, 1.1)], m.fata); f([Q(a, -.6, 1.1), Q(z, -.6, 1.1), Q(z, .6, 1.1), Q(a, .6, 1.1)], m.ac); }
   const t = Q(0, 0, 1.1); return t;
 }
 function placa(c, x, y, l, bg, fg, sc = 1, F = '800 15px Overpass,sans-serif') {
@@ -90,12 +91,12 @@ function cam(v, m = 0) {
 }
 
 /* Autobuzul văzut de sus, cu fața spre unghiul a (pe ecran) */
-function bus2d(c, x, y, L, a, col) {
-  const l = L * .3, r = l * .26; c.save(); c.translate(x, y); c.rotate(a);
+function bus2d(c, x, y, L, a, col, mic) {
+  const l = L * (mic ? .245 : .3), r = l * (mic ? .32 : .26); if (mic) L /= 2; c.save(); c.translate(x, y); c.rotate(a);
   c.fillStyle = '#1f243340'; rr(c, -L / 2 + 1, -l / 2 + 2, L, l, r); c.fill();
   c.fillStyle = '#fff'; rr(c, -L / 2 - 1.5, -l / 2 - 1.5, L + 3, l + 3, r + 1.5); c.fill(); c.fillStyle = col; rr(c, -L / 2, -l / 2, L, l, r); c.fill();
-  c.fillStyle = '#ffffff40'; for (const u of [-.3, .02]) { rr(c, u * L, -l * .24, L * .2, l * .48, l * .1); c.fill(); }
-  c.fillStyle = '#1f2f3c'; rr(c, L * .36, -l * .4, L * .1, l * .8, l * .12); c.fill(); c.restore();
+  c.fillStyle = '#ffffff40'; for (const u of mic ? [-.24] : [-.3, .02]) { rr(c, u * L, -l * .24, L * .2, l * .48, l * .1); c.fill(); }
+  c.fillStyle = '#1f2f3c'; rr(c, L * (mic ? .27 : .36), -l * .4, L * (mic ? .15 : .1), l * .8, l * .12); c.fill(); c.restore();
   return [x, y - Math.abs(Math.sin(a)) * L / 2 - Math.abs(Math.cos(a)) * l / 2 - 1];
 }
 
@@ -220,9 +221,9 @@ function Harta(cv) {
   /* Imagini gata desenate pentru autobuze și plăcuțe, ca să nu le construim la fiecare cadru. */
   const img = new Map();
   function gata(cheie, w, h, f) { let i = img.get(cheie); if (!i) { if (img.size > 500) img.clear(); const c = document.createElement('canvas'); c.width = Math.ceil(w * DPR); c.height = Math.ceil(h * DPR); const g = c.getContext('2d'); g.scale(DPR, DPR); i = { c, w, h, r: f(g) }; img.set(cheie, i); } return i; }
-  function autobuz(c, x, y, a, col, lung) {
+  function autobuz(c, x, y, a, col, lung, mic) {
     const tr = Math.round(Math.log(lung) / .05), L = Math.exp(tr * .05), z = lung / L, pas = ((Math.round(a / TAU * 90) % 90) + 90) % 90, R = Math.ceil(L * .85) + 4;
-    const i = gata([col, tr, pas, v.yaw.toFixed(2), v.plat].join(), 2 * R, 2 * R, g => v.plat ? bus2d(g, R, R, L, pas / 90 * TAU + v.yaw, col) : bus3d(g, { s: L / 12, yaw: v.yaw, P: (X, Y, h = 0) => { const n = Math.sin(v.yaw), q = Math.cos(v.yaw); return [R + (X * q - Y * n) * L / 12, R + ((X * n + Y * q) * SP - h * CP) * L / 12, 1]; } }, { x: 0, y: 0, a: pas / 90 * TAU }, 1, { ...B9, dunga: col }));
+    const i = gata([col, mic, tr, pas, v.yaw.toFixed(2), v.plat].join(), 2 * R, 2 * R, g => v.plat ? bus2d(g, R, R, L, pas / 90 * TAU + v.yaw, col, mic) : bus3d(g, { s: L / 12, yaw: v.yaw, P: (X, Y, h = 0) => { const n = Math.sin(v.yaw), q = Math.cos(v.yaw); return [R + (X * q - Y * n) * L / 12, R + ((X * n + Y * q) * SP - h * CP) * L / 12, 1]; } }, { x: 0, y: 0, a: pas / 90 * TAU }, 1, { ...B9, dunga: col }, mic));
     c.drawImage(i.c, x - R * z, y - R * z, 2 * R * z, 2 * R * z); return [x + (i.r[0] - R) * z, y + (i.r[1] - R) * z];
   }
   const placuta = (c, x, y, l, col, sc) => { const i = gata('p' + [l, col, sc, v.fontGata], 90, 44, g => placa(g, 45, 42, l, col, '#fff', sc)); const z = c.pop ?? 1; c.drawImage(i.c, x - 45 * z, y - 42 * z, 90 * z, 44 * z); };
@@ -281,7 +282,7 @@ function Harta(cv) {
     const l = v.autobuze.map(b => ({ b, q: k.P(b.px, b.py), a: k.ad(b.px, b.py) })).filter(e => e.q[0] > -80 && e.q[0] < W + 80 && e.q[1] > -60 && e.q[1] < HH + 90).sort((a, b) => a.b.ales - b.b.ales || a.a - b.a);
     for (const e of l) {
       const b = e.b, n = lin.matches ? 1 : Math.max(0, Math.min(1, (acum - b.nas) / 420)), pop = n === 1 ? 1 : 1 + 2.4 * (n - 1) ** 3 + 1.4 * (n - 1) ** 2; e.pop = pop; if (pop < .05) { b.ecran = b.jos = e.q; continue; } if (b.ales) { const r = 9 * K * v.s; if (!lin.matches) { ceva = true; const f = acum % 1700 / 1700; c.globalAlpha = (1 - f) * .45; c.strokeStyle = b.col; c.lineWidth = 4; c.beginPath(); c.ellipse(e.q[0], e.q[1], r * (1 + f * .7), r * (1 + f * .7) * SP, 0, 0, TAU); c.stroke(); c.globalAlpha = 1; } c.strokeStyle = '#1f2433'; c.fillStyle = '#ffffff99'; c.lineWidth = 3; c.beginPath(); c.ellipse(e.q[0], e.q[1], r, r * SP, 0, 0, TAU); c.fill(); c.stroke(); }
-      const p = autobuz(c, e.q[0], e.q[1], b.a, b.col, 12 * K * v.s * pop); b.ecran = p; b.jos = e.q; pl.push([p, b, pop]);
+      const p = autobuz(c, e.q[0], e.q[1], b.a, b.col, 12 * K * v.s * pop, b.mic); b.ecran = p; b.jos = e.q; pl.push([p, b, pop]);
       if (!b.ales && K < 2.5 && fund?.s === v.s) { const R = 11 * K * v.s, x0 = e.q[0] - R, y0 = e.q[1] - R, x1 = e.q[0] + R, y1 = e.q[1] + R * .7; c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip(); for (const o of fund.scena) if (o.a > e.a) { const g = k.P(o.o[0], o.o[1]), r = o.o[2] * v.s + 4; if (g[0] - r < x1 && g[0] + r > x0 && g[1] + r > y0 && g[1] - r - o.h * v.s < y1) obiect(c, k, o, v.s > 1.4 ? M9 : { ...M9, geam: null }); } c.restore(); }
     }
     const pus = []; for (const [p, b, pop] of pl.reverse()) { let y = p[1] - 5, n = 0; const w = b.linie.length > 2 ? 46 : 32; while (n++ < 14 && pus.some(q => Math.abs(q[0] - p[0]) < (w + q[2]) / 2 && Math.abs(q[1] - y) < 26)) y -= 4; pus.push([p[0], y, w]); b.placa = [p[0], y - 19]; c.pop = pop; placuta(c, p[0], y, b.linie, b.col, b.ales ? 1.25 : 1); }
@@ -331,9 +332,9 @@ function Harta(cv) {
   return v;
 }
 /* Autobuzul mărit, pentru panou */
-function portret(cv, col, linie, plat) {
+function portret(cv, col, linie, plat, mic) {
   const D = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight, c = cv.getContext('2d'); cv.width = W * D; cv.height = H * D; c.setTransform(D, 0, 0, D, 0, 0);
-  if (plat) { const q = bus2d(c, W / 2, H * .6, Math.min(W * .62, H * 1.1), -.35, col); if (linie) placa(c, q[0], q[1] + H * .06, linie, col, '#fff', 1.2); return; }
+  if (plat) { const q = bus2d(c, W / 2, H * .6, Math.min(W * .62, H * 1.1), -.35, col, mic); if (linie) placa(c, q[0], q[1] + H * .06, linie, col, '#fff', 1.2); return; }
   const s = Math.min(W * .062, H * .088), p = .5, yaw = .55, a = Math.cos(yaw), n = Math.sin(yaw), k = { s, yaw, P: (X, Y, z = 0) => [W / 2 + (X * a - Y * n) * s, H * .6 + ((X * n + Y * a) * Math.sin(p) - z * Math.cos(p)) * s, 1] };
-  const q = bus3d(c, k, { x: 0, y: 0, a: .62 - yaw }, 1, { ...B9, dunga: col }); if (linie) placa(c, q[0], q[1] - 4, linie, col, '#fff', 1.2);
+  const q = bus3d(c, k, { x: 0, y: 0, a: .62 - yaw }, 1, { ...B9, dunga: col }, mic); if (linie) placa(c, q[0], q[1] - 4, linie, col, '#fff', 1.2);
 }

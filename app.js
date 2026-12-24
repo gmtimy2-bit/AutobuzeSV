@@ -83,7 +83,7 @@ function primeste(date) {
     if (String(i?.[1]).toLowerCase() !== 'on' || !linie || !(lat > ZONA.s && lat < ZONA.n && lon > ZONA.v && lon < ZONA.e)) continue;
     vazute.add(id);
     const [X, Y] = metri2(lat, lon); let b = autobuze.get(id);
-    if (!b) autobuze.set(id, b = { id, lat, lon, X, Y, cx: X, cy: Y, dir: null, miscat: 0, vazut: acum, urma: [X, Y] });
+    if (!b) autobuze.set(id, b = { id, mic: !!Flota(id)?.mic, lat, lon, X, Y, cx: X, cy: Y, dir: null, miscat: 0, vazut: acum, urma: [X, Y] });
     else if (b.lat !== lat || b.lon !== lon) {
       if (Math.hypot(X - b.X, Y - b.Y) > 8) b.miscat = acum;             // sub 8 m e zgomot GPS
       Object.assign(b, { ax: b.cx, ay: b.cy, X, Y, lat, lon, t0: performance.now() });
@@ -110,7 +110,7 @@ function stareBus(b) {
   return de < 20000 && !b.miscat ? 'Poziție primită acum' : `Stă pe loc de ${b.miscat ? '' : 'cel puțin '}${durata(de)}`;
 }
 const st = b => `<small data-b="${esc(b.id)}">${stareBus(b)}</small>`;
-const randBus = (b, dr = '', cuNr = false) => `<button class="rand" data-mergi="autobuz-${esc(b.id)}">${cuNr ? nr(b.linie) : ''}<span><b>${esc(unde(b))}</b>${st(b)}</span>${dr ? `<em>${dr}</em>` : ''}</button>`;
+const randBus = (b, dr = '', cuNr = false) => `<button class="rand" data-mergi="autobuz-${esc(b.id)}">${cuNr ? nr(b.linie) : ''}<span><b>${esc(unde(b))}</b>${st(b)}${b.mic ? '<small>Autobuz mic</small>' : ''}</span>${dr ? `<em>${dr}</em>` : ''}</button>`;
 const randStatie = s => `<button class="rand" data-mergi="statia-${s.id}"><span><b>${esc(s.name)}</b><small class="sos">${scurt(s)}</small></span>${h.euGeo ? `<em class="dep">${metri(departe(s))}</em>` : ''}</button>`;
 const inapoi = '<button class="inapoi" data-mergi=""><svg width="9" height="14" viewBox="0 0 9 14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 1 2 7l6 6"/></svg>Toate liniile</button>', inapoiSt = inapoi.replace('data-mergi=""', 'data-mergi="statii"').replace('Toate liniile', 'Toate stațiile');
 const dela = l => [...autobuze.values()].filter(b => b.linie === l).sort((a, b) => a.id < b.id ? -1 : 1);
@@ -170,7 +170,7 @@ const vederi = {
     const b = autobuze.get(id);
     if (!b && !ultima) return inapoi;
     if (!b) return `${inapoi}<p class="nimic">Autobuzul nu mai transmite poziția. Alege altul din listă.</p>`;
-    return `${inapoi.replace('data-mergi=""', `data-mergi="linia-${b.linie}"`).replace('Toate liniile', 'Linia ' + esc(b.linie))}<canvas id="pb" role="img" aria-label="Autobuz de pe linia ${esc(b.linie)}"></canvas><div class="cap">${nr(b.linie)}<div><h2>${esc(b.sens ? spre(b.linie, b.sens) : unde(b))}</h2><p>${esc(b.sens ? unde(b) : '')}</p><p data-b="${esc(id)}">${stareBus(b)}</p></div></div>${(u => u.length ? `<h3>Următoarele stații</h3>${u.map(x => ({ s: peId.get(x.id), t: x.t })).filter(x => x.s).map(x => `<button class="rand mic" data-mergi="statia-${x.s.id}"><span><b>${esc(x.s.name)}</b></span><em>${minute(x.t)}</em></button>`).join('')}` : '')(Sosiri.urmatoare(b, 6))}<p class="nimic">Număr de înmatriculare: ${esc(id.replace(/^([A-Z]{1,2})(\d+)([A-Z]+)$/, '$1 $2 $3'))}</p>
+    return `${inapoi.replace('data-mergi=""', `data-mergi="linia-${b.linie}"`).replace('Toate liniile', 'Linia ' + esc(b.linie))}<canvas id="pb" role="img" aria-label="Autobuz de pe linia ${esc(b.linie)}"></canvas><div class="cap">${nr(b.linie)}<div><h2>${esc(b.sens ? spre(b.linie, b.sens) : unde(b))}</h2><p>${esc(b.sens ? unde(b) : '')}</p><p data-b="${esc(id)}">${stareBus(b)}</p></div></div>${(u => u.length ? `<h3>Următoarele stații</h3>${u.map(x => ({ s: peId.get(x.id), t: x.t })).filter(x => x.s).map(x => `<button class="rand mic" data-mergi="statia-${x.s.id}"><span><b>${esc(x.s.name)}</b></span><em>${minute(x.t)}</em></button>`).join('')}` : '')(Sosiri.urmatoare(b, 6))}<p class="nimic">${(f => f ? `Autobuz ${f.mic ? 'mic' : 'mare'}, ${f.lung} m, ${f.model}<br>` : '')(Flota(id))}Număr de înmatriculare: ${esc(id.replace(/^([A-Z]{1,2})(\d+)([A-Z]+)$/, '$1 $2 $3'))}</p>
       <div class="act"><button class="plin" data-urm>${urmaresc ? 'Oprește urmărirea' : 'Urmărește pe hartă'}</button><a href="https://www.google.com/maps?q=${b.lat},${b.lon}" target="_blank" rel="noopener">Google Maps</a></div>`;
   },
   statia(id) {
@@ -198,7 +198,7 @@ function arata() {
   v.innerHTML = nou; v.scrollTop = y;
   // Minutele care s-au schimbat se rotesc scurt, ca să se vadă că e un timp nou.
   if (!faraMiscare.matches) v.querySelectorAll('.rand[data-mergi] em').forEach(e => { const x = vechi.get(e.parentNode.dataset.mergi); if (x && x !== e.textContent) e.animate([{ transform: 'translateY(-70%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.9,.3,1.2)' }); });
-  if ($('pb')?.clientWidth) { const b = autobuze.get(ruta.id); portret($('pb'), culoare(b.linie), b.linie, h.plat); }
+  if ($('pb')?.clientWidth) { const b = autobuze.get(ruta.id); portret($('pb'), culoare(b.linie), b.linie, h.plat, b.mic); }
   v.querySelectorAll('[data-p]').forEach(e => portret(e, '#2456d6', '', e.dataset.p === '2d'));
   if (k != null) v.querySelector(`[data-mergi="${CSS.escape(k)}"]`)?.focus({ preventScroll: true });
 }
