@@ -14,9 +14,9 @@ const fara = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase
 const cls = l => /^M/.test(l) ? 'metro' : 'oras';
 const culoare = l => /^M/.test(l) ? '#cf3a26' : '#2456d6';
 const nr = l => `<span class="nr ${cls(l)}">${esc(l)}</span>`;
-const cate = n => n === 1 ? '1 autobuz' : `${n} ${n % 100 > 19 || (n && n % 100 === 0) ? 'de ' : ''}autobuze`;
+const cate = n => n === 1 ? tx('1 autobuz') : tx(n % 100 > 19 || (n && n % 100 === 0) ? '{} de autobuze' : '{} autobuze', n);
 const dist = (a, b) => Math.hypot((a.lat - b.lat) * 111320, (a.lon - b.lon) * 74980);
-const metri = d => d < 950 ? Math.max(10, Math.round(d / 10) * 10) + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km';
+const metri = d => d < 950 ? Math.max(10, Math.round(d / 10) * 10) + ' m' : (d / 1000).toFixed(1).replace('.', Limba.en ? '.' : ',') + ' km';
 const durata = ms => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min'; };
 
 /* ---------- Stare ---------- */
@@ -29,9 +29,25 @@ const salveazaFav = () => {
   try { localStorage.setItem('abz_fav_stations', v); document.cookie = 'abz_fav_stations=' + encodeURIComponent(v) + ';max-age=34560000;path=/;SameSite=Lax'; } catch {}
 };
 
+/* ---------- Limba ---------- */
+function schimbaLimba(x) { if (Limba.en === (x === 'en')) return; Limba.pune(x); const u = new URL(location.href); u.searchParams.delete('lang'); history.replaceState(null, '', u); location.reload(); }
+if (Limba.en) {
+  document.documentElement.lang = 'en'; document.title = tx('Autobuze Suceava live');
+  for (const e of document.body.querySelectorAll('*')) { for (const a of ['aria-label', 'title', 'placeholder']) if (e.hasAttribute(a)) e.setAttribute(a, tx(e.getAttribute(a))); for (const n of e.childNodes) if (n.nodeType === 3 && Limba.EN[n.data.trim()]) n.data = tx(n.data.trim()); }
+}
+$('limba').textContent = Limba.en ? 'RO' : 'EN'; $('limba').lang = Limba.en ? 'ro' : 'en'; $('limba').title = Limba.en ? 'Schimbă în română' : 'Switch to English'; $('limba').setAttribute('aria-label', $('limba').title);
+$('limba').onclick = () => schimbaLimba(Limba.en ? 'ro' : 'en');
+
 /* ---------- Harta ---------- */
 const h = Harta($('h'));
-try { if (localStorage.getItem('abz_vedere') === '2d') h.vedere2d(true); } catch {}
+function puneVedere(mod, tine) {
+  h.pune(mod); document.body.dataset.vedere = mod;
+  const a = $('v3d'); a.textContent = mod === '3d' ? '2D' : '3D'; a.title = tx(mod === '3d' ? 'Treci la vederea 2D' : 'Treci la vederea 3D'); a.setAttribute('aria-label', a.title);
+  $('vsat').setAttribute('aria-pressed', mod === 'sat'); $('sursa').textContent = mod === 'sat' ? '© Esri, Vantor, Earthstar' : '© OpenStreetMap'; $('sursa').href = mod === 'sat' ? 'https://www.esri.com/en-us/legal/copyright-trademarks' : 'https://www.openstreetmap.org/copyright';
+  if (tine) { try { localStorage.setItem('abz_vedere', mod); } catch {} busola(); arata(); }
+}
+{ let m = null; try { m = localStorage.getItem('abz_vedere'); } catch {} puneVedere(m === '3d' || m === 'sat' ? m : '2d'); }
+$('v3d').onclick = () => puneVedere(h.mod === '3d' ? '2d' : '3d', true); $('vsat').onclick = () => puneVedere(h.mod === 'sat' ? '2d' : 'sat', true);
 const faraMiscare = matchMedia('(prefers-reduced-motion:reduce)');
 const oras = () => h.incadreaza([metri2(47.683, 26.285), metri2(47.633, 26.222), metri2(47.672, 26.24), metri2(47.64, 26.268)]);
 /* Pe telefon panoul e o foaie care urcă de jos: închisă (se vede toată harta), mică (detalii) sau mare (liste). */
@@ -58,7 +74,7 @@ let aproape = false; setInterval(() => { if ((h.s > .75) !== aproape) { aproape 
 h.peAutobuz = b => mergi('autobuz-' + b.id, 'mica');
 h.peStatie = s => mergi('statia-' + s.id, 'mica');
 h.peGol = () => { if (telefon.matches && foaie !== 'inchisa') inchide(); };
-h.peEroare = () => nota('Harta nu s-a încărcat complet. Reîncarcă pagina.');
+h.peEroare = () => nota(tx('Harta nu s-a încărcat complet. Reîncarcă pagina.'));
 const inchide = () => ruta.tip === 'linia' ? puneFoaia('inchisa') : mergi('', 'inchisa');
 h.peTras = () => { if (urmaresc) { urmareste(false); arata(); } };
 function urmareste(da) { urmaresc = da; h.urmarit = da ? autobuze.get(ruta.id) || null : null; }
@@ -93,7 +109,7 @@ function inAfaraCursei(b, acum, nou) {
 }
 /* Întoarce true dacă s-a schimbat ceva față de citirea dinainte. */
 function primeste(date) {
-  const acum = Date.now(), pauza = ultima && acum - ultima > 60000; let schimbat = false;
+  const acum = Date.now(), gol = ultima ? acum - ultima : 0, pauza = gol > 180000, sare = gol > 12000 || laLoc; let schimbat = false;
   if (pauza) for (const b of toate.values()) { Sosiri.uita(b); b.dir = null; b.urma = [b.X, b.Y]; b.miscat = 0; b.vazut = acum; }
   for (const [id, i] of Object.entries(date || {})) {
     const lat = parseFloat(i?.[2]), lon = parseFloat(i?.[3]), linie = linieDin(i?.[4]);
@@ -105,6 +121,9 @@ function primeste(date) {
       const de = acum - b.schimb; b.schimb = acum; schimbat = true;
       // Drumul până la poziția nouă ține cât pauza dintre poziții, ca mersul să nu se oprească între ele.
       Object.assign(b, { ax: b.cx, ay: b.cy, X, Y, lat, lon, t0: performance.now(), dur: de > 14000 ? 6000 : Math.max(2500, de * 1.08) });
+      // După o pauză autobuzul apare direct unde e acum; alunecarea e doar pentru drumul dintre două citiri apropiate.
+      const drum = Math.hypot(X - b.cx, Y - b.cy);
+      if (sare || (acum < sarePana && drum > 60) || (de > 14000 && drum > 150)) { Object.assign(b, { cx: X, cy: Y, t0: null, px: null, nas: 0, vz: performance.now() }); }
       // Mișcarea se măsoară de la ultimul loc sigur, nu de la citirea dinainte: sub 15 m e zgomot GPS.
       if (Math.hypot(X - b.urma[0], Y - b.urma[1]) > 15) { b.miscat = acum; b.dir = Math.atan2(Y - b.urma[1], X - b.urma[0]); b.urma = [X, Y]; }
     }
@@ -113,9 +132,20 @@ function primeste(date) {
     const as = inAfaraCursei(b, acum, nou); if (as !== b.ascuns) schimbat = true; b.ascuns = as;
   }
   for (const [id, b] of toate) if (acum - b.semn > 25000) { toate.delete(id); schimbat = true; }   // o citire lipsă nu îl șterge
+  if (sare) { for (const b of toate.values()) { b.nas = 0; b.vz = performance.now(); } laLoc = false; }
+  if (h.ascunde) { h.ascunde = false; schimbat = true; }
   arataPeCele();
   return schimbat;
 }
+/* Când omul se întoarce în pagină: pozițiile vechi se ascund o clipă, le cerem pe cele de acum și autobuzele apar direct la locul lor. */
+let laLoc = false, sarePana = 0, ceasAscuns = 0;
+function revenire() {
+  if (!ultima || laLoc || Date.now() - ultima < 9000) return;
+  laLoc = true; sarePana = Date.now() + 15000; h.ascunde = true; h.reda();
+  clearTimeout(ceasAscuns); ceasAscuns = setTimeout(() => { h.ascunde = false; h.reda(); }, 4000);       // fără semnal: măcar ultimele poziții știute
+  bate(true);
+}
+h.peRevenire = () => setTimeout(revenire);
 function arataPeCele() {
   autobuze.clear(); for (const [id, b] of toate) if (!b.ascuns) autobuze.set(id, b);
   if (urmaresc && !autobuze.has(ruta.id)) urmareste(false);
@@ -127,26 +157,27 @@ function unde(b) {
   const langa = l => l.reduce((m, x) => { const y = dist(x, b); return y < m[1] ? [x, y] : m; }, [null, 1e9]);
   let [s, d] = langa(statii.filter(x => x.lines.includes(b.linie)));
   if (d > 300) [s, d] = langa(statii);                    // în afara traseului: cea mai apropiată stație
-  return !s ? 'Pe traseu' : d < 80 ? s.name : d < 300 ? 'Lângă ' + s.name : `La ${metri(d)} de ${s.name}`;
+  return !s ? tx('Pe traseu') : d < 80 ? s.name : d < 300 ? tx('Lângă {}', s.name) : tx('La {} de {}', metri(d), s.name);
 }
 function stareBus(b) {
   const a = Date.now();
-  if (b.miscat && a - b.miscat < 45000) return `În mers, mutat acum ${durata(a - b.miscat)}`;
+  if (b.miscat && a - b.miscat < 45000) return tx('În mers, mutat acum {}', durata(a - b.miscat));
   const de = a - (b.miscat || b.vazut);
-  return de < 20000 && !b.miscat ? 'Poziție primită acum' : `Stă pe loc de ${b.miscat ? '' : 'cel puțin '}${durata(de)}`;
+  return de < 20000 && !b.miscat ? tx('Poziție primită acum') : tx(b.miscat ? 'Stă pe loc de {}' : 'Stă pe loc de cel puțin {}', durata(de));
 }
 const st = b => `<small data-b="${esc(b.id)}">${stareBus(b)}</small>`;
-const randBus = (b, dr = '', cuNr = false) => `<button class="rand" data-mergi="autobuz-${esc(b.id)}">${cuNr ? nr(b.linie) : ''}<span><b>${esc(unde(b))}</b>${st(b)}${b.mic ? '<small>Autobuz mic</small>' : ''}</span>${dr ? `<em>${dr}</em>` : ''}</button>`;
+const randBus = (b, dr = '', cuNr = false) => `<button class="rand" data-mergi="autobuz-${esc(b.id)}">${cuNr ? nr(b.linie) : ''}<span><b>${esc(unde(b))}</b>${st(b)}${b.mic ? `<small>${tx('Autobuz mic')}</small>` : ''}</span>${dr ? `<em>${dr}</em>` : ''}</button>`;
 const randStatie = s => `<button class="rand" data-mergi="statia-${s.id}"><span><b>${esc(s.name)}</b><small class="sos">${scurt(s)}</small></span>${h.euGeo ? `<em class="dep">${metri(departe(s))}</em>` : ''}</button>`;
-const inapoi = '<button class="inapoi" data-mergi="linii"><svg width="9" height="14" viewBox="0 0 9 14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 1 2 7l6 6"/></svg>Toate liniile</button>', inapoiSt = inapoi.replace('data-mergi="linii"', 'data-mergi="statii"').replace('Toate liniile', 'Toate stațiile');
+const inapoi = '<button class="inapoi" data-mergi="linii"><svg width="9" height="14" viewBox="0 0 9 14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 1 2 7l6 6"/></svg>' + tx('Toate liniile') + '</button>', inapoiSt = inapoi.replace('data-mergi="linii"', 'data-mergi="statii"').replace(tx('Toate liniile'), tx('Toate stațiile'));
 const dela = l => [...autobuze.values()].filter(b => b.linie === l).sort((a, b) => a.id < b.id ? -1 : 1);
 
 /* ---------- Sosiri ---------- */
 const peId = new Map();
-const minute = t => t < 40 ? 'acum' : Math.max(1, Math.round(t / 60)) + ' min';
+const minute = t => t < 40 ? tx('acum') : Math.max(1, Math.round(t / 60)) + ' min';
 // Capetele liniilor în cerc, cu numele știute de oameni în locul celor din lista de stații.
 const CAPETE = { Florilor: 'Sf. Ilie Nou', David: 'Campus Moara', 'Biserica Sfântul Dumitru': 'Ștefan cel Mare', Saliste: 'Vama Șcheia', 'Teatrul Municipal Matei Vișniec': 'Teatrul Municipal' };
-const spre = (l, sens) => { const la = Orar.la(l, sens); if (la) return 'Spre ' + la.split(', ')[0]; const s = peId.get(Sosiri.capat(l, sens)); return s ? 'Spre ' + (CAPETE[s.name] || s.name) : 'Linia ' + l; };
+const capatul = (l, sens) => { const la = Orar.la(l, sens); if (la) return la.split(', ')[0]; const s = peId.get(Sosiri.capat(l, sens)); return s && (CAPETE[s.name] || s.name); };
+const spre = (l, sens) => { const c = capatul(l, sens); return c ? tx('Spre {}', c) : tx('Linia {}', l); };
 function sosiri(s) {
   const o = []; if (Date.now() - ultima > 60000) return o;         // poziții vechi: rămâne doar orarul
   for (const b of autobuze.values()) if (s.lines.includes(b.linie)) { const p = Sosiri.pana(b, s.id); if (p && p.t < 5400) o.push({ b, ...p }); }
@@ -160,90 +191,90 @@ function vin(s) {
     const dus = [...toate.values()].filter(b => b.linie === l).flatMap(b => (r.sens ? [r.sens] : [1, -1]).map(x => Sosiri.trecut(b, s.id, x))).filter(t => t != null).map(t => -t / 60);   // a trecut deja: cursa lui nu mai vine
     const lim = t => Math.min(20, .45 * Math.min(60, ...r.v.filter(x => x !== t).map(x => Math.abs(x - t))));   // cât de departe de oră poate fi autobuzul care face cursa
     const v = g.map(x => ({ t: x.t / 60, b: x.b })).concat(r.fr ? [] : r.v.filter(t => !g.some(x => Math.abs(x.t / 60 - t) < lim(t)) && !dus.some(x => t - x < lim(t))).map(t => ({ t }))).sort((x, y) => x.t - y.t).slice(0, 2);
-    if (v.length || r.fr || r.necunoscut < 99) o.push({ l, la: !r.sens && v[0]?.b ? spre(l, v[0].b.sens).replace(/^Spre /, '') : r.la, v, fr: r.fr });
+    if (v.length || r.fr || r.necunoscut < 99) o.push({ l, la: !r.sens && v[0]?.b ? capatul(l, v[0].b.sens) || r.la : r.la, v, fr: r.fr });
   }
   // Fără orar pentru linie: rămâne doar ce se vede pe hartă.
-  for (const x of viu) if (!pus.has(x) && !x.intors && !o.some(r => r.l === x.b.linie && r.v.some(q => q.b === x.b)) && !Orar.viitoare(x.b.linie, s.id).length) o.push({ l: x.b.linie, la: spre(x.b.linie, x.sens).replace(/^Spre /, ''), v: [{ t: x.t / 60, b: x.b }] });
+  for (const x of viu) if (!pus.has(x) && !x.intors && !o.some(r => r.l === x.b.linie && r.v.some(q => q.b === x.b)) && !Orar.viitoare(x.b.linie, s.id).length) o.push({ l: x.b.linie, la: capatul(x.b.linie, x.sens) || x.b.linie, v: [{ t: x.t / 60, b: x.b }] });
   const k = r => r.v[0]?.b ? r.v[0].t : r.fr ? Math.min(6, r.v[0]?.t ?? 6) : r.v[0]?.t ?? 1e6;
   return o.sort((x, y) => k(x) - k(y));
 }
-const laOra = t => { const c = Orar.cand(t); return /^\d/.test(c) ? 'la ' + c : c; };
+const laOra = t => { const c = Orar.cand(t); return /^\d/.test(c) ? tx('la {}', c) : c; };
 const peste = q => q.t < 60 ? minute(q.t * 60) : Orar.cand(q.t);
 function randVine({ l, la, v, fr }) {
-  const [a, b] = v, jos = !a ? (fr ? 'Circulă des' : 'Orele nu sunt anunțate') : (a.t < 60 ? laOra(a.t) : '') + (b ? `${a.t < 60 ? ', apoi' : 'Apoi'} ${laOra(b.t)}` : fr ? `, apoi la fiecare ${fr} min` : '');
-  return `<button class="rand" data-mergi="${a?.b ? 'autobuz-' + esc(a.b.id) : 'linia-' + esc(l)}">${nr(l)}<span><b>Spre ${esc(la)}</b><small>${esc(jos)}</small></span><em${a?.b ? ' class="viu"' : ''}>${a ? peste(a) : fr ? `la ${fr} min` : ''}</em></button>`;
+  const [a, b] = v, jos = !a ? tx(fr ? 'Circulă des' : 'Orele nu sunt anunțate') : (a.t < 60 ? laOra(a.t) : '') + (b ? tx(a.t < 60 ? ', apoi {}' : 'Apoi {}', laOra(b.t)) : fr ? tx(', apoi la fiecare {} min', fr) : '');
+  return `<button class="rand" data-mergi="${a?.b ? 'autobuz-' + esc(a.b.id) : 'linia-' + esc(l)}">${nr(l)}<span><b>${tx('Spre {}', esc(la))}</b><small>${esc(jos)}</small></span><em${a?.b ? ' class="viu"' : ''}>${a ? peste(a) : fr ? tx('la {} min', fr) : ''}</em></button>`;
 }
 let toateVin = false, ziOrar = 'azi';
 function orarul(l) {
   const o = Orar.tot(l, ziOrar); if (!o) return ''; let n = 0; const note = [];
-  const ore = c => { let urm = false; return c.t.map(x => { const u = ziOrar === 'azi' && !x.trecut && !urm; if (u) urm = true; if (x.n) note.push(`${x.x}: ${x.n}`); return `<li class="${x.trecut ? 'dus' : u ? 'urm' : ''}">${x.x}${x.n ? '*' : ''}</li>`; }).join(''); };
-  const c = o.c.map(c => `<h4>Din ${esc(c.de)}</h4>${c.f.map(([a, b, t]) => `<p class="nota">${a}–${b}, la ${t} minute</p>`).join('')}${c.t.length ? `<ul class="ore">${ore(c)}</ul>` : ''}`).join('');
-  return `<h3>Orar</h3><div class="zile">${[['azi', 'Azi'], ['z', 'Luni–vineri'], ['s', 'Sâmbătă'], ['d', 'Duminică']].map(([k, t]) => `<button data-orar="${k}" aria-pressed="${ziOrar === k}">${t}</button>`).join('')}</div>`
-    + (o.sp ? `<p class="nota">${esc(o.sp)}</p>` : '') + (c || `<p class="nimic">${o.neanuntat ? 'Orele nu sunt anunțate încă.' : 'Linia nu circulă ' + (ziOrar === 'azi' ? 'azi.' : 'atunci.')}</p>`)
-    + [...new Set(note)].map(x => `<p class="nota">* ${esc(x)}</p>`).join('') + (o.nota ? `<p class="nota">${esc(o.nota)}</p>` : '') + '<p class="nota">Ore de plecare de la capăt, după programul TPL.</p>';
+  const ore = c => { let urm = false; return c.t.map(x => { const u = ziOrar === 'azi' && !x.trecut && !urm; if (u) urm = true; if (x.n) note.push(`${x.x}: ${tx(x.n)}`); return `<li class="${x.trecut ? 'dus' : u ? 'urm' : ''}">${x.x}${x.n ? '*' : ''}</li>`; }).join(''); };
+  const c = o.c.map(c => `<h4>${tx('Din {}', esc(c.de))}</h4>${c.f.map(([a, b, t]) => `<p class="nota">${tx('{}–{}, la {} minute', a, b, t)}</p>`).join('')}${c.t.length ? `<ul class="ore">${ore(c)}</ul>` : ''}`).join('');
+  return `<h3>${tx('Orar')}</h3><div class="zile">${[['azi', tx('Azi')], ['z', tx('Luni–vineri')], ['s', tx('Sâmbătă')], ['d', tx('Duminică')]].map(([k, t]) => `<button data-orar="${k}" aria-pressed="${ziOrar === k}">${t}</button>`).join('')}</div>`
+    + (o.sp ? `<p class="nota">${esc(tx(o.sp))}</p>` : '') + (c || `<p class="nimic">${tx(o.neanuntat ? 'Orele nu sunt anunțate încă.' : ziOrar === 'azi' ? 'Linia nu circulă azi.' : 'Linia nu circulă atunci.')}</p>`)
+    + [...new Set(note)].map(x => `<p class="nota">* ${esc(x)}</p>`).join('') + (o.nota ? `<p class="nota">${esc(tx(o.nota))}</p>` : '') + `<p class="nota">${tx('Ore de plecare de la capăt, după programul TPL.')}</p>`;
 }
-const scurt = s => { const v = new Set(), l = vin(s).filter(x => x.v[0]?.t < 60 && !v.has(x.l) && v.add(x.l)).slice(0, 3); return l.length ? l.map(x => `<i class="${cls(x.l)}">${esc(x.l)}</i> ${minute(x.v[0].t * 60)}`).join(' &nbsp;') : 'Liniile ' + esc(s.lines.join(', ')); };
+const scurt = s => { const v = new Set(), l = vin(s).filter(x => x.v[0]?.t < 60 && !v.has(x.l) && v.add(x.l)).slice(0, 3); return l.length ? l.map(x => `<i class="${cls(x.l)}">${esc(x.l)}</i> ${minute(x.v[0].t * 60)}`).join(' &nbsp;') : tx('Liniile {}', esc(s.lines.join(', '))); };
 const departe = s => dist(s, h.euGeo);
 let toateSt = false;
 
 /* ---------- Vederi ---------- */
-const placaL = l => { const n = dela(l).length; return `<button class="${cls(l)}${n ? '' : ' gol'}" data-mergi="linia-${l}" aria-label="Linia ${l}, ${n ? cate(n) : 'niciun autobuz acum'}">${l}${n ? `<small>${n} acum</small>` : ''}</button>`; };
+const placaL = l => { const n = dela(l).length; return `<button class="${cls(l)}${n ? '' : ' gol'}" data-mergi="linia-${l}" aria-label="${tx('Linia {}, {}', l, n ? cate(n) : tx('niciun autobuz acum'))}">${l}${n ? `<small>${tx('{} acum', n)}</small>` : ''}</button>`; };
 let restDeschis = false;
 const vederi = {
   acasa() {
     const q = fara($('cauta').value.trim());
     let o = [...ORAS], m = Object.keys(METRO), s = statii.filter(x => x.lines.length && fav.has(x.name));
     if (q) {
-      const k = q.replace(/^linia\s*/, '');
+      const k = q.replace(/^(linia|line)\s*/, '');
       o = o.filter(l => fara(l).startsWith(k)); m = m.filter(l => fara(l).startsWith(k) || l.slice(1).startsWith(k) || fara(METRO[l] || '').includes(k));
       s = statii.filter(x => x.lines.length && fara(x.name).includes(q)).slice(0, 30);
-      if (!o.length && !m.length && !s.length) return '<p class="nimic">Nicio linie sau stație cu numele acesta. Încearcă doar o parte din nume.</p>';
+      if (!o.length && !m.length && !s.length) return `<p class="nimic">${tx('Nicio linie sau stație cu numele acesta. Încearcă doar o parte din nume.')}</p>`;
     }
     const bl = (t, l) => l.length ? `<h3>${t}</h3><div class="linii">${l.map(placaL).join('')}</div>` : '';
-    const f = s.length ? `<h3>${q ? 'Stații' : 'Stațiile tale'}</h3>${s.map(randStatie).join('')}` : '';
-    if (q) return bl('În oraș', o) + bl('Metropolitan', m) + f;
+    const f = s.length ? `<h3>${tx(q ? 'Stații' : 'Stațiile tale')}</h3>${s.map(randStatie).join('')}` : '';
+    if (q) return bl(tx('În oraș'), o) + bl(tx('Metropolitan'), m) + f;
     const are = l => dela(l).length, rest = [...o, ...m].filter(l => !are(l));
-    if (!ultima) return '<p class="nimic">Se încarcă liniile</p>';
-    return f + bl('În oraș', o.filter(are)) + bl('Metropolitan', m.filter(are)) + (rest.length ? `<details${restDeschis ? ' open' : ''}><summary>${rest.length} linii fără autobuze acum</summary><div class="linii">${rest.map(placaL).join('')}</div></details>` : '');
+    if (!ultima) return `<p class="nimic">${tx('Se încarcă liniile')}</p>`;
+    return f + bl(tx('În oraș'), o.filter(are)) + bl(tx('Metropolitan'), m.filter(are)) + (rest.length ? `<details${restDeschis ? ' open' : ''}><summary>${tx('{} linii fără autobuze acum', rest.length)}</summary><div class="linii">${rest.map(placaL).join('')}</div></details>` : '');
   },
   linii: () => vederi.acasa(),
   statii() {
     const q = fara($('cauta').value.trim());
-    if (!statii.length) return '<p class="nimic">Se încarcă stațiile</p>';
+    if (!statii.length) return `<p class="nimic">${tx('Se încarcă stațiile')}</p>`;
     const cu = statii.filter(s => s.lines.length);
-    if (q) { const l = cu.filter(s => fara(s.name).includes(q)); return l.length ? l.slice(0, 40).map(randStatie).join('') : '<p class="nimic">Nicio stație cu numele acesta. Încearcă doar o parte din nume.</p>'; }
+    if (q) { const l = cu.filter(s => fara(s.name).includes(q)); return l.length ? l.slice(0, 40).map(randStatie).join('') : `<p class="nimic">${tx('Nicio stație cu numele acesta. Încearcă doar o parte din nume.')}</p>`; }
     const f = cu.filter(s => fav.has(s.name)), a = h.euGeo ? [...cu].sort((x, y) => departe(x) - departe(y)).slice(0, 8) : [], t = toateSt ? cu : cu.slice(0, 25);
-    return (f.length ? `<h3>Stațiile tale</h3>${f.map(randStatie).join('')}` : '')
-      + (a.length ? `<h3>Aproape de tine</h3>${a.map(randStatie).join('')}` : '<div class="act"><button class="plin" data-loc>Arată stațiile din apropiere</button></div>')
-      + `<h3>Toate stațiile</h3>${t.map(randStatie).join('')}${toateSt ? '' : `<div class="act"><button data-toate>Arată toate cele ${cu.length}</button></div>`}`;
+    return (f.length ? `<h3>${tx('Stațiile tale')}</h3>${f.map(randStatie).join('')}` : '')
+      + (a.length ? `<h3>${tx('Aproape de tine')}</h3>${a.map(randStatie).join('')}` : `<div class="act"><button class="plin" data-loc>${tx('Arată stațiile din apropiere')}</button></div>`)
+      + `<h3>${tx('Toate stațiile')}</h3>${t.map(randStatie).join('')}${toateSt ? '' : `<div class="act"><button data-toate>${tx('Arată toate cele {}', cu.length)}</button></div>`}`;
   },
   linia(l) {
     const ord = (Sosiri.R[l]?.s || []).map(x => x[0]), b = dela(l), s = statii.filter(x => x.lines.includes(l)).sort((x, y) => (ord.indexOf(x.id) + 1 || 999) - (ord.indexOf(y.id) + 1 || 999));
-    return `${inapoi}<div class="cap">${nr(l)}<div><h2>${esc(METRO[l] || 'Linia ' + l)}</h2><p>${b.length ? cate(b.length) + ' acum' : 'Niciun autobuz acum'}</p></div></div>`
-      + b.map(x => randBus(x, x.laCapat ? 'La capăt' : x.sens ? esc(spre(l, x.sens)) : '')).join('') + orarul(l)
-      + (s.length ? `<h3>Stații, în ordinea traseului</h3>${s.map(x => `<button class="rand" data-mergi="statia-${x.id}"><span><b>${esc(x.name)}</b></span></button>`).join('')}` : '');
+    return `${inapoi}<div class="cap">${nr(l)}<div><h2>${esc(METRO[l] || tx('Linia {}', l))}</h2><p>${b.length ? tx('{} acum', cate(b.length)) : tx('Niciun autobuz acum')}</p></div></div>`
+      + b.map(x => randBus(x, x.laCapat ? tx('La capăt') : x.sens ? esc(spre(l, x.sens)) : '')).join('') + orarul(l)
+      + (s.length ? `<h3>${tx('Stații, în ordinea traseului')}</h3>${s.map(x => `<button class="rand" data-mergi="statia-${x.id}"><span><b>${esc(x.name)}</b></span></button>`).join('')}` : '');
   },
   autobuz(id) {
     const b = autobuze.get(id);
     if (!b && !ultima) return inapoi;
-    if (!b) return `${inapoi}<p class="nimic">Autobuzul nu mai transmite poziția. Alege altul din listă.</p>`;
-    return `${inapoi.replace('data-mergi="linii"', `data-mergi="linia-${b.linie}"`).replace('Toate liniile', 'Linia ' + esc(b.linie))}<canvas id="pb" role="img" aria-label="Autobuz de pe linia ${esc(b.linie)}"></canvas><div class="cap">${nr(b.linie)}<div><h2>${esc(b.laCapat ? 'Așteaptă la capăt' : b.sens ? spre(b.linie, b.sens) : unde(b))}</h2><p>${esc(b.laCapat || b.sens ? unde(b) : '')}</p><p data-b="${esc(id)}">${stareBus(b)}</p></div></div>${(u => u.length ? `<h3>Următoarele stații</h3>${u.map(x => ({ s: peId.get(x.id), t: x.t })).filter(x => x.s).map(x => `<button class="rand mic" data-mergi="statia-${x.s.id}"><span><b>${esc(x.s.name)}</b></span><em>${minute(x.t)}</em></button>`).join('')}` : '')(Sosiri.urmatoare(b, 6))}${orarul(b.linie)}<p class="nimic">${(f => f ? `Autobuz ${f.mic ? 'mic' : 'mare'}, ${f.lung} m, ${f.model}<br>` : '')(Flota(id))}Număr de înmatriculare: ${esc(id.replace(/^([A-Z]{1,2})(\d+)([A-Z]+)$/, '$1 $2 $3'))}</p>
-      <div class="act"><button class="plin" data-urm>${urmaresc ? 'Oprește urmărirea' : 'Urmărește pe hartă'}</button><a href="https://www.google.com/maps?q=${b.lat},${b.lon}" target="_blank" rel="noopener">Google Maps</a></div>`;
+    if (!b) return `${inapoi}<p class="nimic">${tx('Autobuzul nu mai transmite poziția. Alege altul din listă.')}</p>`;
+    return `${inapoi.replace('data-mergi="linii"', `data-mergi="linia-${b.linie}"`).replace(tx('Toate liniile'), tx('Linia {}', esc(b.linie)))}<canvas id="pb" role="img" aria-label="${tx('Autobuz de pe linia {}', esc(b.linie))}"></canvas><div class="cap">${nr(b.linie)}<div><h2>${esc(b.laCapat ? tx('Așteaptă la capăt') : b.sens ? spre(b.linie, b.sens) : unde(b))}</h2><p>${esc(b.laCapat || b.sens ? unde(b) : '')}</p><p data-b="${esc(id)}">${stareBus(b)}</p></div></div>${(u => u.length ? `<h3>${tx('Următoarele stații')}</h3>${u.map(x => ({ s: peId.get(x.id), t: x.t })).filter(x => x.s).map(x => `<button class="rand mic" data-mergi="statia-${x.s.id}"><span><b>${esc(x.s.name)}</b></span><em>${minute(x.t)}</em></button>`).join('')}` : '')(Sosiri.urmatoare(b, 6))}${orarul(b.linie)}<p class="nimic">${(f => f ? tx(f.mic ? 'Autobuz mic, {} m, {}' : 'Autobuz mare, {} m, {}', f.lung, f.model) + '<br>' : '')(Flota(id))}${tx('Număr de înmatriculare: {}', esc(id.replace(/^([A-Z]{1,2})(\d+)([A-Z]+)$/, '$1 $2 $3')))}</p>
+      <div class="act"><button class="plin" data-urm>${tx(urmaresc ? 'Oprește urmărirea' : 'Urmărește pe hartă')}</button><a href="https://www.google.com/maps?q=${b.lat},${b.lon}" target="_blank" rel="noopener">Google Maps</a></div>`;
   },
   statia(id) {
     const s = statii.find(x => x.id === id);
-    if (!s && !statii.length) return inapoiSt + '<p class="nimic">Se încarcă stațiile</p>';
-    if (!s) return inapoiSt + '<p class="nimic">Stația nu există. Caut-o după nume.</p>';
+    if (!s && !statii.length) return inapoiSt + `<p class="nimic">${tx('Se încarcă stațiile')}</p>`;
+    if (!s) return inapoiSt + `<p class="nimic">${tx('Stația nu există. Caut-o după nume.')}</p>`;
     const b = [...autobuze.values()].filter(x => s.lines.includes(x.linie)).map(x => ({ x, d: dist(x, s) })).sort((p, q) => p.d - q.d);
     const e = fav.has(s.name), so = vin(s), cat = toateVin ? so.length : 12, sp = Orar.special();
     return `${inapoiSt}<h2 class="mare">${esc(s.name)}</h2>
-      ${sp ? `<p class="nota">${esc(sp)}</p>` : ''}${so.slice(0, cat).map(randVine).join('') || '<p class="nimic">Nicio cursă anunțată în zilele următoare.</p>'}${so.length > cat ? `<div class="act"><button data-vin>Arată încă ${so.length - cat}</button></div>` : ''}<p class="nota">${so.some(x => x.v[0]?.b) ? '<i class="punct"></i>Autobuz urmărit acum pe hartă. ' : ''}Celelalte ore sunt aproximative, calculate din orarul TPL. Apasă pe un rând pentru tot orarul liniei.</p>${s.hasFare ? '<p class="nimic" style="padding:4px 0 0">Are automat de bilete</p>' : ''}
-      <div class="act"><button class="${e ? '' : 'plin'}" data-fav="${id}">${e ? 'Scoate de la favorite' : 'Salvează stația'}</button><a href="https://www.google.com/maps?q=${s.lat},${s.lon}" target="_blank" rel="noopener">Google Maps</a></div>
-      ${s.image && !window.DEMO ? `<img class="poza" loading="lazy" src="${API}/${esc(s.image.replace(/^\//, ''))}" alt="Stația ${esc(s.name)}">` : ''}
-      <h3>Linii care opresc aici</h3><div class="chips">${s.lines.map(l => `<button class="nr ${cls(l)}" data-mergi="linia-${esc(l)}">${esc(l)}</button>`).join('')}</div>`;
+      ${sp ? `<p class="nota">${esc(tx(sp))}</p>` : ''}${so.slice(0, cat).map(randVine).join('') || `<p class="nimic">${tx('Nicio cursă anunțată în zilele următoare.')}</p>`}${so.length > cat ? `<div class="act"><button data-vin>${tx('Arată încă {}', so.length - cat)}</button></div>` : ''}<p class="nota">${so.some(x => x.v[0]?.b) ? `<i class="punct"></i>${tx('Autobuz urmărit acum pe hartă.')} ` : ''}${tx('Celelalte ore sunt aproximative, calculate din orarul TPL. Apasă pe un rând pentru tot orarul liniei.')}</p>${s.hasFare ? `<p class="nimic" style="padding:4px 0 0">${tx('Are automat de bilete')}</p>` : ''}
+      <div class="act"><button class="${e ? '' : 'plin'}" data-fav="${id}">${tx(e ? 'Scoate de la favorite' : 'Salvează stația')}</button><a href="https://www.google.com/maps?q=${s.lat},${s.lon}" target="_blank" rel="noopener">Google Maps</a></div>
+      ${s.image && !window.DEMO ? `<img class="poza" loading="lazy" src="${API}/${esc(s.image.replace(/^\//, ''))}" alt="${tx('Stația {}', esc(s.name))}">` : ''}
+      <h3>${tx('Linii care opresc aici')}</h3><div class="chips">${s.lines.map(l => `<button class="nr ${cls(l)}" data-mergi="linia-${esc(l)}">${esc(l)}</button>`).join('')}</div>`;
   },
-  setari: () => `<h2 class="mare">Setări</h2><h3>Cum arată harta</h3><div class="vederi">${[['3d', '3D', 'Clădiri și autobuze în relief'], ['2d', '2D', 'Văzut de sus, mai simplu']].map(([x, t, d]) => `<button data-vedere="${x}" aria-pressed="${h.plat === (x === '2d')}"><canvas data-p="${x}"></canvas><b>${t}</b><small>${d}</small></button>`).join('')}</div><button class="rand sus" data-mergi="despre"><span><b>Despre hartă</b></span></button>`,
-  despre: () => inapoi + '<div class="text">' + $('despre').innerHTML + '</div>'
+  setari: () => `<h2 class="mare">${tx('Setări')}</h2><h3>${tx('Cum arată harta')}</h3><div class="vederi">${[['2d', '2D', tx('Văzut de sus, simplu')], ['3d', '3D', tx('Clădiri și autobuze în relief')], ['sat', tx('Satelit'), tx('Fotografie din satelit')]].map(([x, t, d]) => `<button data-vedere="${x}" aria-pressed="${h.mod === x}"><canvas data-p="${x}"></canvas><b>${t}</b><small>${d}</small></button>`).join('')}</div><h3>${tx('Limba')}</h3><div class="zile limbi">${[['ro', 'Română'], ['en', 'English']].map(([k, n]) => `<button data-limba="${k}" lang="${k}" aria-pressed="${Limba.en === (k === 'en')}">${n}</button>`).join('')}</div><button class="rand sus" data-mergi="despre"><span><b>${tx('Despre hartă')}</b></span></button>`,
+  despre: () => inapoi + '<div class="text">' + $(Limba.en ? 'despre-en' : 'despre').innerHTML + '</div>'
 };
 function arata() {
   if (telefon.matches && foaie === 'inchisa') return;
@@ -256,16 +287,16 @@ function arata() {
   // Minutele care s-au schimbat se rotesc scurt, ca să se vadă că e un timp nou.
   if (!faraMiscare.matches) v.querySelectorAll('.rand[data-mergi] em').forEach(e => { const x = vechi.get(e.parentNode.dataset.mergi); if (x && x !== e.textContent) e.animate([{ transform: 'translateY(-70%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.9,.3,1.2)' }); });
   if ($('pb')?.clientWidth) { const b = autobuze.get(ruta.id); portret($('pb'), culoare(b.linie), b.linie, h.plat, b.mic); }
-  v.querySelectorAll('[data-p]').forEach(e => portret(e, '#2456d6', '', e.dataset.p === '2d'));
+  v.querySelectorAll('[data-p]').forEach(e => portret(e, '#2456d6', '', e.dataset.p !== '3d'));
   if (k) v.querySelector(k)?.focus({ preventScroll: true });
 }
 let anuntat = '';
 function secunda() {
   document.querySelectorAll('[data-b]').forEach(e => { const b = autobuze.get(e.dataset.b); if (b) e.textContent = stareBus(b); });
   const e = $('stare'), p = $('pastila'); p.dataset.s = e.dataset.s = eroare ? 'rau' : '';
-  p.textContent = e.textContent = eroare ? (ultima ? `Fără semnal de ${durata(Date.now() - ultima)}. Reîncerc.` : 'Nu pot lua pozițiile. Reîncerc.') : ultima ? `${cate(autobuze.size)}, actualizat acum ${durata(Date.now() - ultima)}` : 'Se încarcă autobuzele';
+  p.textContent = e.textContent = eroare ? (ultima ? tx('Fără semnal de {}. Reîncerc.', durata(Date.now() - ultima)) : tx('Nu pot lua pozițiile. Reîncerc.')) : ultima ? tx('{}, actualizat acum {}', cate(autobuze.size), durata(Date.now() - ultima)) : tx('Se încarcă autobuzele');
   // Cititoarele de ecran aud doar schimbările de stare, nu fiecare secundă.
-  const a = eroare ? 'Fără semnal de la autobuze.' : anuntat && 'Pozițiile se actualizează din nou.'; if (a !== anuntat && (eroare || anuntat)) $('anunt').textContent = anuntat = a;
+  const a = eroare ? tx('Fără semnal de la autobuze.') : anuntat && tx('Pozițiile se actualizează din nou.'); if (a !== anuntat && (eroare || anuntat)) $('anunt').textContent = anuntat = a;
 }
 
 /* La schimbarea paginii: înainte vine din dreapta, înapoi din stânga; listele se așază rând pe rând. */
@@ -292,9 +323,10 @@ function citesteRuta() {
 }
 addEventListener('hashchange', citesteRuta);
 $('vedere').addEventListener('click', e => {
-  const t = e.target.closest('[data-mergi],[data-fav],[data-urm],[data-loc],[data-toate],[data-vedere],[data-orar],[data-vin]'); if (!t) return;
+  const t = e.target.closest('[data-mergi],[data-fav],[data-urm],[data-loc],[data-toate],[data-vedere],[data-limba],[data-orar],[data-vin]'); if (!t) return;
   if (t.dataset.mergi != null) { $('cauta').value = ''; const x = t.dataset.mergi; return mergi(x); }
-  if (t.dataset.vedere) { const da = t.dataset.vedere === '2d'; if (da !== h.plat) { h.vedere2d(da); busola(); try { localStorage.setItem('abz_vedere', t.dataset.vedere); } catch {} arata(); } return; }
+  if (t.dataset.vedere) return t.dataset.vedere === h.mod ? null : puneVedere(t.dataset.vedere, true);
+  if (t.dataset.limba) return schimbaLimba(t.dataset.limba);
   if ('loc' in t.dataset) return porneste(true);
   if (t.dataset.orar) { ziOrar = t.dataset.orar; return arata(); }
   if ('vin' in t.dataset) { toateVin = true; return arata(); }
@@ -329,7 +361,7 @@ const opresteEu = () => { navigator.geolocation?.clearWatch(ceas); h.eu = h.euGe
 const laMine = () => { h.euT = performance.now(); if (urmaresc) urmareste(false); h.centru(...h.eu, Math.max(h.s, .95)); };
 /* cerut = omul a apăsat butonul. La deschidere cerem locația singuri și mergem acolo doar dacă nu s-a umblat deja la hartă. */
 function porneste(cerut) {
-  if (!navigator.geolocation) return cerut && nota('Browserul nu poate da locația.', 4000);
+  if (!navigator.geolocation) return cerut && nota(tx('Browserul nu poate da locația.'), 4000);
   if (cerut) tine(false);
   if (ceas != null) return h.eu && laMine();
   $('eu').setAttribute('aria-pressed', 'true');
@@ -338,10 +370,10 @@ function porneste(cerut) {
     h.euGeo = { lat, lon }; h.eu = metri2(lat, lon); h.reda();
     if (!prima) return;
     const inZona = lat > ZONA.s && lat < ZONA.n && lon > ZONA.v && lon < ZONA.e;
-    if (!inZona) { opresteEu(); if (cerut) nota('Ești în afara zonei Suceava.', 5000); return; }
+    if (!inZona) { opresteEu(); if (cerut) nota(tx('Ești în afara zonei Suceava.'), 5000); return; }
     if (cerut ? ruta.tip !== 'statii' : !h.folosit && ruta.tip === 'acasa' && (foaie === 'inchisa' || !telefon.matches)) laMine();
     arata();
-  }, e => { if (h.eu && e.code !== 1) return; opresteEu(); if (cerut) nota(e.code === 1 ? 'Nu am acces la locație. Permite locația din setările browserului.' : 'Nu găsesc locația acum. Încearcă din nou.', 5000); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+  }, e => { if (h.eu && e.code !== 1) return; opresteEu(); if (cerut) nota(tx(e.code === 1 ? 'Nu am acces la locație. Permite locația din setările browserului.' : 'Nu găsesc locația acum. Încearcă din nou.'), 5000); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
 }
 $('eu').onclick = () => {
   if (!h.eu) return ceas != null ? opresteEu() : porneste(true);
@@ -364,18 +396,18 @@ async function iaAutobuze() {
   const d = await r.json(); if (d?.success === false) throw Error(d.error); return d;
 }
 /* Serverul ține un răspuns 5 secunde, apoi dă poziții noi. Întrebăm imediat după, și din secundă în secundă până apar. */
-let cronometru = 0, inLucru = false, laFel = 0, desenat = 0;
-async function bate() {
-  if (inLucru) return;
+let cronometru = 0, inLucru = false, laFel = 0, desenat = 0, cerere = 0;
+async function bate(acum) {
+  if (inLucru && !acum) return; const nr = ++cerere;               // la revenire nu așteptăm o cerere rămasă agățată
   inLucru = true; clearTimeout(cronometru); let nou = false;
-  try { nou = primeste(await iaAutobuze()); ultima = Date.now(); eroare = false; }
-  catch (e) { nou = !eroare; eroare = true; console.warn(e); if (toate.size && Date.now() - ultima > 300000) { toate.clear(); arataPeCele(); nou = true; } }
+  try { const d = await iaAutobuze(); if (nr !== cerere) return; nou = primeste(d); ultima = Date.now(); eroare = false; }
+  catch (e) { if (nr !== cerere) return; nou = !eroare; eroare = true; console.warn(e); if (toate.size && Date.now() - ultima > 300000) { toate.clear(); arataPeCele(); nou = true; } }
   inLucru = false; laFel = nou ? 0 : laFel + 1;
   if (nou || Date.now() - desenat > 10000) { desenat = Date.now(); arata(); }
   secunda();
-  if (!document.hidden) cronometru = setTimeout(bate, eroare ? 5000 : nou ? 5100 : laFel < 6 ? 1000 : 5000);
+  if (!document.hidden) cronometru = setTimeout(() => bate(), eroare ? 5000 : nou ? 5100 : laFel < 6 ? 1000 : 5000);
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { arata(); bate(); vezi(true); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { revenire(); arata(); if (!laLoc) bate(); vezi(true); } });
 addEventListener('pageshow', e => { if (e.persisted) vezi(true); });
 
 /* O pagină lăsată deschisă pe telefon ar rula la nesfârșit codul vechi: întrebăm dacă există o versiune mai nouă și o luăm. */

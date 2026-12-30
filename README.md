@@ -13,3 +13,5 @@ Pagina: https://gmtimy2-bit.github.io/AutobuzeSV/
 - `rute.json` conține traseele, deduse din stații și străzi.
 
 Date hartă © [OpenStreetMap](https://www.openstreetmap.org/copyright), licență ODbL. Font Overpass, licență SIL OFL 1.1.
+- `limba.js` conține textele în engleză; în cod se scrie româna, cu `tx('...')`. Un text nou are nevoie de un rând acolo.
+- Harta pornește în 2D; 3D și satelitul (imagini Esri World Imagery) se aleg din butoanele de pe hartă.

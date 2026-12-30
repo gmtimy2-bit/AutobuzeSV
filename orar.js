@@ -4,6 +4,7 @@
    scoate = linii care nu opresc de fapt la o stație din lista TPL. */
 'use strict';
 const Orar = (() => {
+  const trad = s => typeof tx === 'function' ? tx(s) : s;
   let J = null; const ZILE = ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'];
   const min = t => { const [a, b] = t.split(':'); return +a * 60 + +b; }, ora = m => Math.floor(m / 60) % 24 + ':' + String(Math.floor(m) % 60).padStart(2, '0');
   const FUS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -45,7 +46,7 @@ const Orar = (() => {
     return [...o.values()].map(r => ({ ...r, v: [...new Set(r.v.filter(t => t >= 0 && t < (r.necunoscut * 1440 || 1) - a.m + (r.necunoscut < 99 ? 0 : 1e9)).map(t => Math.round(t * 10) / 10))].sort((x, y) => x - y).slice(0, n + 2) }));
   }
   /* „12:34”, „mâine 6:10” sau „luni 7:20” */
-  function cand(t) { const a = acum(), m = a.m + t, p = Math.floor(m / 1440); return (p ? (p === 1 ? 'mâine' : ZILE[zi(a.iso, p).w]) + ' ' : '') + ora(m); }
+  function cand(t) { const a = acum(), m = a.m + t, p = Math.floor(m / 1440); return (p ? trad(p === 1 ? 'mâine' : ZILE[zi(a.iso, p).w]) + ' ' : '') + ora(m); }
   /* Orarul întreg al unei linii: tip = azi, z, s sau d. */
   function tot(l, tip) {
     const L = J?.linii[l]; if (!L) return null; const a = acum(), azi = zi(a.iso), z = tip === 'azi' ? azi : { tip, plus: 0 };

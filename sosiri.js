@@ -3,8 +3,8 @@
 'use strict';
 const Sosiri = (() => {
   // Viteze măsurate din mersul real al autobuzelor, fără opriri; oprirea se adaugă separat.
-  // m/s în oraș, m/s în afara lui, secunde pe oprire. Măsurate seara (23 dec. 2026); ziua, cu trafic, pot fi optimiste.
-  const VITEZE = { oras: [7.5, 11, 18], metro: [9, 14.5, 8] }, PAUZA = 300, RAZA_ORAS = 4000;
+  // m/s în oraș, m/s în afara lui, secunde pe oprire. Potrivite pe mersul din 24 dec. 2026, 11:20-12:00, și verificate pe alte linii decât cele pe care au fost potrivite.
+  const VITEZE = { oras: [6.5, 9, 30], metro: [8.5, 17, 35] }, PAUZA = 300, RAZA_ORAS = 4000;
   const R = {};
   function incarca(d) {
     for (const [l, r] of Object.entries(d)) {

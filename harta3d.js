@@ -198,7 +198,7 @@ if (typeof document === 'undefined') {
 /* ---------- Harta ---------- */
 function Harta(cv) {
   const slab = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3, DPR = Math.min(slab ? 1.5 : 2, devicePixelRatio || 1), lin = matchMedia('(prefers-reduced-motion:reduce)');
-  const v = { x: 0, y: 0, s: .2, yaw: .55, pad: [0, 0, 0, 0], autobuze: [], statii: [], eu: null, urmarit: null, peAutobuz() {}, peStatie() {}, peTras() {}, peGol() {}, peEroare() {}, traseu: null, plat: false, euT: 0 };
+  const v = { x: 0, y: 0, s: .2, yaw: .55, pad: [0, 0, 0, 0], autobuze: [], statii: [], eu: null, urmarit: null, peAutobuz() {}, peStatie() {}, peTras() {}, peGol() {}, peEroare() {}, traseu: null, plat: false, sat: false, ascunde: false, euT: 0, peRevenire() {} };
   const seg = new Map(); let W = 0, HH = 0, fund = null, murdar = true, cand = 0, tw = null, ceva = true, atins = 0, alunec = null;
   const vedere = () => ({ x: v.x, y: v.y, s: v.s, yaw: v.yaw, plat: v.plat, pad: v.pad, W, HH }), camera = () => cam(vedere());
 
@@ -218,6 +218,32 @@ function Harta(cv) {
     lucru.onmessage = ({ data: d }) => { if (d.gata) murdar = true; else if (d.eroare) v.peEroareF(d.eroare); else { puneFund(d); cerut = 0; } ceva = true; };
     lucru.onerror = e => { e.preventDefault(); lucru.terminate(); local(); };
   } catch { local(); } else local();
+
+  /* Imaginea din satelit: plăci Esri (proiecție Mercator), așezate pe coordonatele noastre. Cât se încarcă o placă, se vede cea mai mare de dedesubt. */
+  const SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/', placi = new Map(); let locuri = [];
+  function placaSat(z, x, y, incarca) {
+    const q = z + '/' + y + '/' + x; let p = placi.get(q);
+    if (p) { placi.delete(q); placi.set(q, p); return p.gata ? p : null; }
+    if (!incarca) return null;
+    p = new Image(); p.onload = () => { p.gata = true; ceva = true; }; p.onerror = () => setTimeout(() => { placi.delete(q); ceva = true; }, 4000); p.src = SAT + q; placi.set(q, p);
+    if (placi.size > 500) placi.delete(placi.keys().next().value); return null;
+  }
+  function satelit(c, k) {
+    c.fillStyle = '#46523f'; c.fillRect(0, 0, W, HH);
+    const z = Math.max(9, Math.min(18, Math.ceil(Math.log2(105500 * v.s * Math.min(DPR, 1.5)) - .3))), n = 2 ** z, col = [[0, 0], [W, 0], [0, HH], [W, HH]].map(q => k.I(...q));
+    const tX = X => (LO0 + X / KX + 180) / 360 * n, tY = Y => { const f = (LA0 - Y / KY) * Math.PI / 180; return (1 - Math.asinh(Math.tan(f)) / Math.PI) / 2 * n; };
+    const wX = x => (x / n * 360 - 180 - LO0) * KX, wY = y => (LA0 - Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI) * KY;
+    const x0 = Math.floor(tX(Math.min(...col.map(q => q[0])))), x1 = Math.floor(tX(Math.max(...col.map(q => q[0])))), y0 = Math.floor(tY(Math.min(...col.map(q => q[1])))), y1 = Math.floor(tY(Math.max(...col.map(q => q[1]))));
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+      const a = k.P(wX(x), wY(y)), b = k.P(wX(x + 1), wY(y)), d = k.P(wX(x), wY(y + 1)); let p = placaSat(z, x, y, true), u = 0;
+      if (Math.max(a[0], b[0], d[0], b[0] + d[0] - a[0]) < 0 || Math.min(a[0], b[0], d[0], b[0] + d[0] - a[0]) > W || Math.max(a[1], b[1], d[1], b[1] + d[1] - a[1]) < 0 || Math.min(a[1], b[1], d[1], b[1] + d[1] - a[1]) > HH) continue;
+      while (!p && u < 7 && z - u > 9) { u++; p = placaSat(z - u, x >> u, y >> u, u === 3); }
+      if (!p) continue; const g = 256 / 2 ** u, m = 2 ** u - 1;
+      c.setTransform(DPR * (b[0] - a[0]) / 256, DPR * (b[1] - a[1]) / 256, DPR * (d[0] - a[0]) / 256, DPR * (d[1] - a[1]) / 256, DPR * a[0], DPR * a[1]); c.drawImage(p, (x & m) * g, (y & m) * g, g, g, 0, 0, 256.6, 256.6);
+    }
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    for (const [n, mic, x, y] of locuri) { if (v.s > .9 || (mic ? v.s > .5 : v.s < .09)) continue; const q = k.P(x, y); if (q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < HH) txt(c, n, q[0], q[1], `700 ${mic ? 13 : 15}px Overpass,sans-serif`, '#fff', '#1f2a1c'); }
+  }
 
   /* Imagini gata desenate pentru autobuze și plăcuțe, ca să nu le construim la fiecare cadru. */
   const img = new Map();
@@ -248,6 +274,7 @@ function Harta(cv) {
   }
   function cadru(acum) {
     requestAnimationFrame(cadru); if (!W) return;
+    if (cand && acum - cand > 8000) v.peRevenire();                         // pagina a fost înghețată
     // La atingere desenăm fiecare cadru; altfel mai rar, ca să nu consumăm bateria.
     const viu = deg.size || tw || alunec || acum - atins < 250; if (!viu && acum - cand < (ceva ? 15 : v.s < .3 ? 95 : 30)) return;
     const dt = Math.min(200, acum - cand); cand = acum; let mai = ceva; ceva = false;
@@ -261,10 +288,11 @@ function Harta(cv) {
   function deseneaza() {
     const k = camera(); let q = fund && k.P(fund.x, fund.y);
     const acum = performance.now();
-    if (murdar || !fund || fund.yaw !== v.yaw || fund.plat !== v.plat || fund.s !== v.s || Math.max(Math.abs(q[0] - k.ox), Math.abs(q[1] - k.oy)) > fund.M * .4 || fund.W - 2 * fund.M !== W || fund.H - 2 * fund.M !== HH) { cere(); if (fund) q = k.P(fund.x, fund.y); }
-    if (fund && (fund.yaw !== v.yaw || fund.plat !== v.plat)) return;                             // la rotire păstrăm imaginea veche până vine cea nouă
+    if (v.sat) murdar = false;
+    else if (murdar || !fund || fund.yaw !== v.yaw || fund.plat !== v.plat || fund.s !== v.s || Math.max(Math.abs(q[0] - k.ox), Math.abs(q[1] - k.oy)) > fund.M * .4 || fund.W - 2 * fund.M !== W || fund.H - 2 * fund.M !== HH) { cere(); if (fund) q = k.P(fund.x, fund.y); }
+    if (!v.sat && fund && (fund.yaw !== v.yaw || fund.plat !== v.plat)) return;                             // la rotire păstrăm imaginea veche până vine cea nouă
     const c = cv.getContext('2d'); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = '#b9d99b'; c.fillRect(0, 0, W, HH);
-    if (fund) { const z = v.s / fund.s; c.drawImage(fund.img, q[0] - fund.ox * z, q[1] - fund.oy * z, fund.W * z, fund.H * z); }
+    if (v.sat) satelit(c, k); else if (fund) { const z = v.s / fund.s; c.drawImage(fund.img, q[0] - fund.ox * z, q[1] - fund.oy * z, fund.W * z, fund.H * z); }
     if (v.traseu) {                                                     // traseul se desenează de la un capăt la altul
       const g = v.traseu.p.map(p => k.P(p[0], p[1])), e = lin.matches ? 1 : Math.min(1, (acum - (v.traseu.t0 ??= acum)) / 900); let L = 0; if (e < 1) { ceva = true; for (let i = 1; i < g.length; i++) L += Math.hypot(g[i][0] - g[i - 1][0], g[i][1] - g[i - 1][1]); c.setLineDash([L * (1 - (1 - e) ** 3) + .1, L + 10]); }
       c.lineCap = c.lineJoin = 'round'; c.globalAlpha = .85; for (const [w, col] of [[9, '#fff'], [5, v.traseu.col]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); g.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke(); } c.globalAlpha = 1; c.setLineDash([]);
@@ -280,11 +308,11 @@ function Harta(cv) {
     if (v.eu) { const g = k.P(...v.eu), u = (acum - v.euT) / 1100; if (u < 3 && !lin.matches) { ceva = true; const f = u % 1; c.globalAlpha = (1 - f) * .5; c.strokeStyle = '#2456d6'; c.lineWidth = 3; c.beginPath(); c.ellipse(g[0], g[1], 20 + 60 * f, (20 + 60 * f) * SP, 0, 0, TAU); c.stroke(); c.globalAlpha = 1; } c.fillStyle = '#2456d633'; c.beginPath(); c.ellipse(g[0], g[1], 26, 26 * SP, 0, 0, TAU); c.fill(); c.fillStyle = '#2456d6'; c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.arc(g[0], g[1], 9, 0, TAU); c.stroke(); c.fill(); }
     /* autobuze: la zoom mic sunt mărite, ca să rămână vizibile */
     const K = Math.max(1.8, (W < 641 ? 29 : 40) / 12 / v.s), pl = [];
-    const l = v.autobuze.map(b => ({ b, q: k.P(b.px, b.py), a: k.ad(b.px, b.py) })).filter(e => e.q[0] > -80 && e.q[0] < W + 80 && e.q[1] > -60 && e.q[1] < HH + 90).sort((a, b) => a.b.ales - b.b.ales || a.a - b.a);
+    const l = (v.ascunde ? [] : v.autobuze).map(b => ({ b, q: k.P(b.px, b.py), a: k.ad(b.px, b.py) })).filter(e => e.q[0] > -80 && e.q[0] < W + 80 && e.q[1] > -60 && e.q[1] < HH + 90).sort((a, b) => a.b.ales - b.b.ales || a.a - b.a);
     for (const e of l) {
       const b = e.b, n = lin.matches ? 1 : Math.max(0, Math.min(1, (acum - b.nas) / 420)), pop = n === 1 ? 1 : 1 + 2.4 * (n - 1) ** 3 + 1.4 * (n - 1) ** 2; e.pop = pop; if (pop < .05) { b.ecran = b.jos = e.q; continue; } if (b.ales) { const r = 9 * K * v.s; if (!lin.matches) { ceva = true; const f = acum % 1700 / 1700; c.globalAlpha = (1 - f) * .45; c.strokeStyle = b.col; c.lineWidth = 4; c.beginPath(); c.ellipse(e.q[0], e.q[1], r * (1 + f * .7), r * (1 + f * .7) * SP, 0, 0, TAU); c.stroke(); c.globalAlpha = 1; } c.strokeStyle = '#1f2433'; c.fillStyle = '#ffffff99'; c.lineWidth = 3; c.beginPath(); c.ellipse(e.q[0], e.q[1], r, r * SP, 0, 0, TAU); c.fill(); c.stroke(); }
       const p = autobuz(c, e.q[0], e.q[1], b.a, b.col, 12 * K * v.s * pop, b.mic); b.ecran = p; b.jos = e.q; pl.push([p, b, pop]);
-      if (!b.ales && K < 2.5 && fund?.s === v.s) { const R = 11 * K * v.s, x0 = e.q[0] - R, y0 = e.q[1] - R, x1 = e.q[0] + R, y1 = e.q[1] + R * .7; c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip(); for (const o of fund.scena) if (o.a > e.a) { const g = k.P(o.o[0], o.o[1]), r = o.o[2] * v.s + 4; if (g[0] - r < x1 && g[0] + r > x0 && g[1] + r > y0 && g[1] - r - o.h * v.s < y1) obiect(c, k, o, v.s > 1.4 ? M9 : { ...M9, geam: null }); } c.restore(); }
+      if (!b.ales && K < 2.5 && !v.plat && fund?.s === v.s) { const R = 11 * K * v.s, x0 = e.q[0] - R, y0 = e.q[1] - R, x1 = e.q[0] + R, y1 = e.q[1] + R * .7; c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip(); for (const o of fund.scena) if (o.a > e.a) { const g = k.P(o.o[0], o.o[1]), r = o.o[2] * v.s + 4; if (g[0] - r < x1 && g[0] + r > x0 && g[1] + r > y0 && g[1] - r - o.h * v.s < y1) obiect(c, k, o, v.s > 1.4 ? M9 : { ...M9, geam: null }); } c.restore(); }
     }
     const pus = []; for (const [p, b, pop] of pl.reverse()) { let y = p[1] - 5, n = 0; const w = b.linie.length > 2 ? 46 : 32; while (n++ < 14 && pus.some(q => Math.abs(q[0] - p[0]) < (w + q[2]) / 2 && Math.abs(q[1] - y) < 26)) y -= 4; pus.push([p[0], y, w]); b.placa = [p[0], y - 19]; c.pop = pop; placuta(c, p[0], y, b.linie, b.col, b.ales ? 1.25 : 1); }
     for (const b of v.autobuze) if (!l.some(e => e.b === b)) b.placa = null;
@@ -297,7 +325,8 @@ function Harta(cv) {
   v.incadreaza = (p, max = 1.6) => { if (!p.length || !W) return; const c = Math.cos(v.yaw), n = Math.sin(v.yaw), a = p.map(q => q[0] * c - q[1] * n), b = p.map(q => q[0] * n + q[1] * c), x0 = Math.min(...a), x1 = Math.max(...a), y0 = Math.min(...b), y1 = Math.max(...b), m = W < 641 ? 22 : 56, s = Math.min(max, (W - v.pad[1] - v.pad[3] - 2 * m) / (x1 - x0 || 1), (HH - v.pad[0] - v.pad[2] - 2 * m) / ((y1 - y0) * SP || 1)), X = (x0 + x1) / 2, Y = (y0 + y1) / 2; v.centru(X * c + Y * n, -X * n + Y * c, s); };
   v.zoom = (f, px, py) => { v.folosit = true; const k = camera(); px ??= k.ox; py ??= k.oy; const A = k.I(px, py); tw = null; v.s = Math.max(LIM[0], Math.min(LIM[1], v.s * f)); if (!v.urmarit) { const B = camera().I(px, py); v.x += A[0] - B[0]; v.y += A[1] - B[1]; tine(); } ceva = true; };
   v.roteste = () => { v.yaw = (v.yaw + Math.PI / 2) % TAU; ceva = true; };
-  v.vedere2d = da => { v.plat = da; inclina(da); v.yaw = da ? 0 : .55; ceva = true; };
+  /* mod: 2d, 3d sau sat (satelit, tot văzut de sus) */
+  v.pune = mod => { const plat = mod !== '3d', sat = mod === 'sat'; if (sat !== v.sat && W) estompat(); if (plat !== v.plat) { v.plat = plat; inclina(plat); v.yaw = plat ? 0 : .55; } v.sat = sat; v.mod = mod; murdar = ceva = true; };
   v.reda = () => { ceva = true; };
   v.margini = p => { if (p.join() === v.pad.join()) return; const o = camera(); v.pad = p; const n = camera(), A = o.I(n.ox, n.oy); if (W) { v.x = A[0]; v.y = A[1]; } ceva = true; };
   const muta = (dx, dy) => { v.folosit = true; const k = camera(), A = k.I(0, 0), B = k.I(dx, dy); tw = null; v.x -= B[0] - A[0]; v.y -= B[1] - A[1]; tine(); ceva = true; };
@@ -328,7 +357,7 @@ function Harta(cv) {
   new ResizeObserver(() => { if (cv.clientWidth !== W || cv.clientHeight !== HH) v.masoara(); }).observe(cv); v.masoara();
 
   // Străzile, pentru așezarea autobuzelor pe carosabil.
-  ia('harta.json').then(d => { for (const r of d.r) if (r[0] > 1) { const p = desf(r, 2); for (let i = 2; i < p.length; i += 2) { const g = [p[i - 2], p[i - 1], p[i], p[i + 1]], n = Math.ceil(Math.hypot(g[2] - g[0], g[3] - g[1]) / 20) || 1, pus = new Set(); for (let j = 0; j <= n; j++) pus.add(cel(g[0] + (g[2] - g[0]) * j / n, g[1] + (g[3] - g[1]) * j / n, 40)); pus.forEach(q => baga(seg, q, g)); } } ceva = true; }).catch(v.peEroareF);
+  ia('harta.json').then(d => { locuri = d.loc; for (const r of d.r) if (r[0] > 1) { const p = desf(r, 2); for (let i = 2; i < p.length; i += 2) { const g = [p[i - 2], p[i - 1], p[i], p[i + 1]], n = Math.ceil(Math.hypot(g[2] - g[0], g[3] - g[1]) / 20) || 1, pus = new Set(); for (let j = 0; j <= n; j++) pus.add(cel(g[0] + (g[2] - g[0]) * j / n, g[1] + (g[3] - g[1]) * j / n, 40)); pus.forEach(q => baga(seg, q, g)); } } ceva = true; }).catch(v.peEroareF);
   requestAnimationFrame(cadru);
   return v;
 }

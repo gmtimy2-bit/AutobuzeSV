@@ -33,7 +33,7 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 <!--/SITE-->
 <link rel="preload" href="overpass.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://autobuzesv.ro" crossorigin>
-<link rel="stylesheet" href="app.css?v=10">
+<link rel="stylesheet" href="app.css?v=11">
 </head>
 <body>
 <section id="panou" aria-label="Linii și stații">
@@ -46,21 +46,24 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
     <input id="cauta" type="search" placeholder="Caută linia sau stația" aria-label="Caută linia sau stația" autocomplete="off">
   </header>
   <div id="vedere"></div>
-  <nav class="jos"><button data-meniu="setari">Setări</button><a href="#despre">Despre</a><a href="https://autobuzesv.ro/suceava-buses-live-tracking" hreflang="en">English</a></nav>
+  <nav class="jos"><button data-meniu="setari">Setări</button><a href="#despre">Despre</a></nav>
 </section>
 <main id="harta" aria-label="Harta autobuzelor">
   <canvas id="h" tabindex="0" aria-label="Harta orașului. Trage ca s-o miști, săgețile și tastele plus și minus merg și ele."></canvas>
+  <button id="limba">EN</button>
   <p id="pastila">Se încarcă autobuzele</p>
   <p id="nota" role="status" hidden></p>
   <p id="anunt" class="ascuns" role="status"></p>
   <div class="ctl">
+    <button id="v3d">3D</button>
+    <button id="vsat" aria-label="Satelit" title="Satelit"><svg viewBox="0 0 24 24" stroke-linejoin="round"><g transform="rotate(45 12 12)"><path d="M9.500 8h5v8h-5zM1.500 9h5.500v6H1.500zM17 9h5.500v6H17zM7 12h2.500M14.500 12H17"/></g></svg></button>
     <button id="eu" aria-label="Locația mea" title="Locația mea" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
     <button id="tot" aria-label="Arată toate autobuzele" title="Arată toate autobuzele"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
-    <button id="rot" aria-label="Rotește harta" title="Rotește harta, vârful roșu arată nordul"><svg id="ac" viewBox="0 0 24 24" style="stroke:none"><path d="M12 2l5 10H7z" fill="#cf3a26"/><path d="M12 22l5-10H7z" fill="#aeb3bf"/></svg></button>
+    <button id="rot" aria-label="Rotește harta" title="Rotește harta"><svg id="ac" viewBox="0 0 24 24" style="stroke:none"><path d="M12 2l5 10H7z" fill="#cf3a26"/><path d="M12 22l5-10H7z" fill="#aeb3bf"/></svg></button>
     <button id="zp" aria-label="Mărește" title="Mărește"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     <button id="zm" aria-label="Micșorează" title="Micșorează"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
   </div>
-<a class="osm" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+<a class="osm" id="sursa" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
 </main>
 <nav id="bara" aria-label="Meniu">
   <button data-meniu="harta"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg>Harta</button>
@@ -71,15 +74,24 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 <template id="despre">
   <h2 class="mare" style="margin:4px 0 14px">Despre hartă</h2>
   <p>Harta arată unde se află autobuzele TPL Suceava, pe liniile din oraș și pe cele metropolitane. Pozițiile vin de la sistemul de urmărire al vehiculelor și se schimbă cam la 6 secunde, atât de des le trimite sistemul. Autobuzele parcate în garaj nu apar.</p>
-  <p>Alege o linie ca să vezi doar autobuzele și stațiile ei. Apasă pe un autobuz ca să îl urmărești. Autobuzele mari au 12 metri, iar cele mici 6 metri și sunt desenate pe jumătate de lungi. Pe telefon, trage cu degetul în sus sau în jos pe marginea din dreapta ca să apropii sau să depărtezi harta. Apasă pe o stație ca să vezi ce autobuze sunt în apropiere.</p>
-  <p>La fiecare stație vezi următoarele două treceri ale fiecărei linii; orarul întreg e pe pagina liniei și a autobuzului. Orele vin din programul TPL Suceava, iar minutele până la stație sunt aproximative. Când autobuzul e pe hartă, timpul lui e estimat din mers: ținem cont de poziția și direcția autobuzului, de distanța pe traseu și de opriri, nu de trafic. Traseele sunt deduse din stații și străzi, așa că pot diferi pe alocuri de cele reale. Clădirile sunt din OpenStreetMap, dar înălțimea multora e aproximată, iar copacii sunt decorativi.</p>
+  <p>Alege o linie ca să vezi doar autobuzele și stațiile ei. Apasă pe un autobuz ca să îl urmărești. Autobuzele mari au 12 metri, iar cele mici 6 metri și sunt desenate pe jumătate de lungi. Din butoanele de pe hartă treci în 3D sau la imaginea din satelit. Pe telefon, trage cu degetul în sus sau în jos pe marginea din dreapta ca să apropii sau să depărtezi harta. Apasă pe o stație ca să vezi ce autobuze sunt în apropiere.</p>
+  <p>La fiecare stație vezi următoarele două treceri ale fiecărei linii; orarul întreg e pe pagina liniei și a autobuzului. Orele vin din programul TPL Suceava, iar minutele până la stație sunt aproximative. Când autobuzul e pe hartă, timpul lui e estimat din mers: ținem cont de poziția și direcția autobuzului, de distanța pe traseu și de opriri, nu de trafic. Traseele sunt deduse din stații și străzi, așa că pot diferi pe alocuri de cele reale. Clădirile sunt din OpenStreetMap, dar înălțimea multora e aproximată, iar copacii sunt decorativi. Imaginile din satelit sunt de la Esri, Vantor și Earthstar Geographics și pot fi mai vechi de câțiva ani.</p>
   <p>Contact: <a href="mailto:contact@autobuzesv.ro">contact@autobuzesv.ro</a></p>
   <p>Parteneri: <a href="https://desfundari24.ro/">Desfundari24.ro</a>, <a href="https://vidanjasuceava.ro/">VidanjaSuceava.ro</a></p>
 </template>
-<script src="harta3d.js?v=10"></script>
-<script src="flota.js?v=10"></script>
-<script src="sosiri.js?v=10"></script>
-<script src="orar.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<template id="despre-en">
+  <h2 class="mare" style="margin:4px 0 14px">About this map</h2>
+  <p>The map shows where the TPL Suceava buses are, on the city and metropolitan lines. Positions come from the vehicle tracking system and change about every 6 seconds, as often as the system sends them. Buses parked at the depot are not shown.</p>
+  <p>Choose a line to see only its buses and stops. Tap a bus to follow it. Large buses are 12 metres long; small ones are 6 metres and are drawn half as long. The buttons on the map switch to 3D or to the satellite photo. On a phone, slide your finger up or down along the right edge to zoom in or out.</p>
+  <p>Each stop shows the next two times for every line; the full timetable is on the page of the line and of the bus. Times come from the TPL Suceava timetable, and the minutes to your stop are approximate. When the bus is on the map, its time is estimated from its position, its direction, the distance along the route, the stops, and how fast buses have been moving. Routes are worked out from stops and streets, so they may differ in places from the real ones. Buildings are from OpenStreetMap, but the height of many is approximate, and the trees are decorative. Satellite images are from Esri, Vantor and Earthstar Geographics and may be a few years old.</p>
+  <p>Contact: <a href="mailto:contact@autobuzesv.ro">contact@autobuzesv.ro</a></p>
+  <p>Partners: <a href="https://desfundari24.ro/">Desfundari24.ro</a>, <a href="https://vidanjasuceava.ro/">VidanjaSuceava.ro</a></p>
+</template>
+<script src="limba.js?v=11"></script>
+<script src="harta3d.js?v=11"></script>
+<script src="flota.js?v=11"></script>
+<script src="sosiri.js?v=11"></script>
+<script src="orar.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

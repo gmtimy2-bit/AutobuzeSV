@@ -27,10 +27,10 @@ h3{font-size:16px;font-weight:700;margin:26px 0 10px}
 [data-pagina=statii] .file::before{transform:translateX(calc(100% + 4px))}[data-pagina=setari] .file::before{opacity:0}
 .file button{position:relative;transition:color .2s;height:40px;text-align:center;font-weight:600;color:var(--soft);border-radius:6px;padding-top:3px}
 .file [aria-current]{color:var(--ink)}
-.vederi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
-.vederi button{border-radius:12px;padding:5px 5px 10px;text-align:center;background:var(--field);box-shadow:0 0 0 0 var(--oras);transition:box-shadow .22s,transform .16s}
+.vederi{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:18px}
+.vederi button{display:flex;flex-direction:column;align-items:center;border-radius:12px;padding:5px 5px 10px;text-align:center;background:var(--field);box-shadow:0 0 0 0 var(--oras);transition:box-shadow .22s,transform .16s}
 .vederi [aria-pressed=true]{box-shadow:0 0 0 3px var(--oras)}
-.vederi canvas{display:block;width:100%;height:96px;border-radius:8px;background:#b9d99b;margin-bottom:9px}
+.vederi canvas{display:block;width:100%;height:96px;border-radius:8px;background:#b9d99b;margin-bottom:9px}.vederi [data-p=sat]{background:#5d6b50}
 .vederi b{display:block;font-size:17px;line-height:1.2}.vederi small{display:block;font-size:13px;line-height:1.3;color:var(--soft);padding:0 4px}
 .linii button,.act>*,.ctl button,.chips .nr,.inapoi,#bara svg{transition:transform .16s cubic-bezier(.3,1.4,.5,1),background-color .2s,color .2s}
 .linii button:active,.vederi button:active,.act>:active,.chips .nr:active{transform:scale(.95)}.ctl button:active{transform:scale(.9)}#bara button:active svg{transform:scale(.86)}.inapoi:active{transform:translateX(-4px)}
@@ -86,9 +86,12 @@ details[open] summary::after{transform:rotate(225deg) translate(-2px,-2px)}
 .ctl button{width:46px;height:46px;border-radius:9px;background:var(--bg);display:grid;place-items:center;box-shadow:0 2px 0 #1f243322,0 3px 10px #1f243333}
 .ctl svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .ctl [aria-pressed=true]{background:var(--oras);color:#fff}
-#nota{position:absolute;right:16px;top:16px;max-width:calc(100% - 400px);background:var(--ink);color:#fff;font-size:14px;padding:8px 13px 6px;border-radius:9px}
+#limba{position:absolute;right:16px;top:16px;width:46px;height:40px;border-radius:9px;background:var(--bg);text-align:center;font-weight:700;padding-top:3px;box-shadow:0 2px 0 #1f243322,0 3px 10px #1f243333}
+#v3d{font-weight:700;padding-top:3px}
+.limbi{grid-template-columns:1fr 1fr}
+#nota{position:absolute;right:74px;top:16px;max-width:calc(100% - 458px);background:var(--ink);color:#fff;font-size:14px;padding:8px 13px 6px;border-radius:9px}
 .osm{position:absolute;right:16px;bottom:12px;font-size:13px;line-height:1;background:#fffd;padding:5px 7px 3px;border-radius:5px;text-decoration:none}
-@media(min-width:641px) and (max-width:860px){#panou{width:300px}#panou header{padding:18px 16px 10px}#vedere{padding:0 16px 20px}#nota{max-width:calc(100% - 348px)}}
+@media(min-width:641px) and (max-width:860px){#panou{width:300px}#panou header{padding:18px 16px 10px}#vedere{padding:0 16px 20px}#nota{max-width:calc(100% - 406px)}}
 @media(max-width:640px){
  #harta{bottom:0}
  #panou{left:0;right:0;top:auto;bottom:calc(58px + env(safe-area-inset-bottom));width:auto;height:var(--foaie,0);border-radius:16px 16px 0 0;box-shadow:0 -4px 18px #1f243333;transition:height .4s cubic-bezier(.25,1.15,.4,1)}
@@ -110,6 +113,7 @@ details[open] summary::after{transform:rotate(225deg) translate(-2px,-2px)}
  #bara [aria-current]{color:var(--oras)}
  #pastila{display:block;position:absolute;left:10px;top:calc(10px + env(safe-area-inset-top));background:var(--bg);font-size:14px;font-weight:600;padding:8px 12px 6px;border-radius:9px;box-shadow:0 2px 8px #1f243333;font-variant-numeric:tabular-nums}
  #pastila[data-s=rau]{background:var(--metro);color:#fff}
+ #limba{right:10px;top:calc(8px + env(safe-area-inset-top));height:38px}body:not([data-vedere="3d"]) #rot{display:none}
  .ctl,.osm{transition:bottom .4s cubic-bezier(.25,1.15,.4,1)}
  .ctl{right:10px;bottom:calc(var(--foaie,0px) + 92px + env(safe-area-inset-bottom))}#zp,#zm{display:none!important}
  .osm{right:10px;bottom:calc(var(--foaie,0px) + 66px + env(safe-area-inset-bottom))}
