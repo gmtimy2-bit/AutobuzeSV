@@ -14,16 +14,18 @@ const Orar = (() => {
     return { iso: i, w, plus, libera, tip: w === 0 ? 'd' : w === 6 || libera ? 's' : 'z', vac: i >= J.vacanta[0] && i <= J.vacanta[1], sp: J.special[i] };
   }
   const neanuntat = (l, z) => !!z.sp?.fara && (z.sp.fara === 'toate' || z.sp.fara.includes(l));
+  const pana = (l, z) => z.sp?.pana || (l[0] === 'M' ? z.sp?.panaM : null), dinLista = (l, z) => z.sp?.l && !(z.sp.oras && l[0] !== 'M');
   /* Ultima plecare într-o zi scurtată; întoarcerile urmează cursa care le aduce. */
-  const gataLa = (l, c, z) => min(z.sp.pana) + (c.dupa != null ? J.linii[l].c[c.dupa].min + 5 : 0);
+  const gataLa = (l, c, z) => min(pana(l, z)) + (c.dupa != null ? J.linii[l].c[c.dupa].min + 5 : 0);
   /* Plecările unei curse într-o zi, în ore scrise. */
   function plecari(l, i, z) {
-    const c = J.linii[l].c[i]; if (neanuntat(l, z)) return []; if (z.sp?.l) return z.sp.l[l]?.[i] || [];
+    const c = J.linii[l].c[i]; if (neanuntat(l, z)) return []; if (dinLista(l, z)) return z.sp.l[l]?.[i] || [];
     let t = c[z.tip]; if (z.vac && c.vac) t = t.filter(x => !c.vac.includes(x)); if (z.w === 5 && c.fv) t = t.filter(x => !c.fv.includes(x));
-    return z.sp?.pana ? t.filter(x => min(x) <= gataLa(l, c, z)) : t;
+    if (z.sp?.oras) t = t.filter(x => min(x) >= min(z.sp.oras[0]) && min(x) <= min(z.sp.oras[1]));
+    return pana(l, z) ? t.filter(x => min(x) <= gataLa(l, c, z)) : t;
   }
-  const des = (l, i, z) => { const c = J.linii[l].c[i], g = z.sp?.pana ? gataLa(l, c, z) : 1e9;
-    return z.sp?.l || neanuntat(l, z) ? [] : (J.linii[l].c[i].f?.[z.tip] || []).filter(([a]) => min(a) < g).map(([a, b, t]) => [min(a), Math.min(min(b), g), t]); };
+  const des = (l, i, z) => { const c = J.linii[l].c[i], g = pana(l, z) ? gataLa(l, c, z) : 1e9;
+    return dinLista(l, z) || neanuntat(l, z) ? [] : (J.linii[l].c[i].f?.[z.tip] || []).filter(([a]) => min(a) < g).map(([a, b, t]) => [min(a), Math.min(min(b), g), t]); };
   /* Următoarele n treceri ale liniei printr-o stație, câte un rând pentru fiecare sens. t = minute de acum. */
   function viitoare(l, id, n = 2) {
     const L = J?.linii[l]; if (!L) return []; const a = acum(), o = new Map(), zile = [0, 1, 2, 3, 4, 5].map(p => zi(a.iso, p));
